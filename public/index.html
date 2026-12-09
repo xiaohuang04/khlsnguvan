@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e5bd8" />
+  <title>Kho Học Liệu Số Môn Ngữ Văn Cấp THPT – Thành phố Đà Nẵng</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=17" />
+</head>
+<body>
+  <!-- ==================== EDITORIAL MASTHEAD HEADER ==================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#trang-chu" class="brand" data-route="trang-chu">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title" id="headerSiteName">Kho Học Liệu Số Môn Ngữ Văn Cấp THPT</span>
+          <span class="brand-sub" id="headerCityLabel">Thành phố Đà Nẵng</span>
+        </div>
+      </a>
+
+      <nav class="nav-links hidden" id="navLinks">
+        <a href="#trang-chu" class="nav-link active" id="navHomeLink" data-route="trang-chu">Trang chủ</a>
+        <a href="#kho-hoc-lieu" class="nav-link hidden" id="navDocsLink" data-route="kho-hoc-lieu">Kho học liệu</a>
+        <a href="#quan-tri" class="nav-link hidden" id="navAdminLink" data-route="quan-tri">Quản trị</a>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Admin Edit Mode Toggle (Pencil <-> Eye, only shown on Trang chủ for Admin) -->
+        <button type="button" class="preview-eye-btn hidden" id="editModeToggleBtn" title="Bật chế độ chỉnh sửa Trang chủ" aria-label="Chế độ chỉnh sửa">
+          <span id="editModeIcon" style="display:inline-flex; align-items:center;"></span>
+          <span id="editModeLabel"></span>
+        </button>
+
+        <button type="button" class="icon-login-btn" id="openLoginBtn" title="Đăng nhập" aria-label="Đăng nhập">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        </button>
+
+        <!-- New Flat Unit Account Chip & 2-Column Action Panel -->
+        <div class="avatar-menu-wrap hidden" id="avatarMenuWrap">
+          <button type="button" class="unit-account-chip" id="avatarTriggerBtn" aria-label="Tài khoản">
+            <span class="unit-chip-badge" id="avatarTriggerInner">ĐN</span>
+            <span class="unit-chip-text">
+              <span class="unit-chip-name" id="chipUserName">Đơn vị</span>
+            </span>
+            <svg class="unit-chip-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+
+          <div class="account-popover-card" id="accountDropdown">
+            <div class="acc-pop-banner">
+              <div class="acc-pop-badge" id="ddPopBadge">ĐN</div>
+              <div class="acc-pop-info">
+                <div class="acc-pop-name" id="ddUserName">Đơn vị Trường</div>
+                <div class="acc-pop-meta">
+                  <span id="ddUserHandle">@username</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="acc-tile-grid">
+              <button type="button" class="acc-tile-btn hidden" id="ddMyDocsBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Học liệu của tôi</span>
+              </button>
+              <button type="button" class="acc-tile-btn" id="ddProfileBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Hồ sơ đơn vị</span>
+              </button>
+              <button type="button" class="acc-tile-btn" id="ddPasswordBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Đổi mật khẩu</span>
+              </button>
+              <button type="button" class="acc-tile-btn hidden" id="ddAdminBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Quản trị</span>
+              </button>
+              <button type="button" class="acc-tile-btn hidden" id="ddStorageBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                <span>Dung lượng</span>
+              </button>
+            </div>
+
+            <div class="acc-pop-foot">
+              <button type="button" class="acc-logout-btn" id="logoutBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Đăng xuất
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="mobile-menu-btn hidden" id="mobileMenuBtn" aria-label="Menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         TAB 1: TRANG CHỦ (Giới thiệu Sở GD&ĐT + Slider + Ảnh Sinh hoạt Cụm chạy qua lại)
+         ==================================================================== -->
+    <div class="page-view active" id="page-trang-chu">
+      <!-- Phần 1: Hero 2 cột (Giới thiệu Sở GD&ĐT TP. Đà Nẵng + Slider ảnh nổi bật) -->
+      <section class="home-hero-split">
+        <div class="container home-hero-grid">
+          <div class="home-hero-left">
+            <div class="home-intro-top">
+              <div class="home-doet-badge" id="homeAboutHeading">Sở Giáo dục và Đào tạo Thành phố Đà Nẵng</div>
+              <button type="button" class="icon-edit-square hidden" id="openHomeEditorBtn" title="Chỉnh sửa lời giới thiệu" aria-label="Chỉnh sửa Trang chủ">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+              </button>
+            </div>
+
+            <h1 class="home-hero-title">
+              <span id="heroMainTitle">Kho Học Liệu Số Môn Ngữ Văn Cấp THPT</span><br />
+              <span class="city-accent" id="heroCityAccent">Thành phố Đà Nẵng</span>
+            </h1>
+
+            <div class="home-hero-copy">
+              <p id="heroDescText"></p>
+              <p id="homeAboutText"></p>
+              <p id="homeAboutQuote" class="hidden"></p>
+            </div>
+          </div>
+
+          <div class="home-slider-wrap">
+            <div class="home-slider" id="homeHeroSlider">
+              <button type="button" class="home-slider-nav prev" id="homeSliderPrev" aria-label="Ảnh trước">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" class="home-slider-nav next" id="homeSliderNext" aria-label="Ảnh tiếp theo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="home-slider-dots" id="homeSliderDots"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phần 2: Ảnh Sinh hoạt Cụm chuyên môn (Kiểu hiển thị từng phần do Admin cài đặt) -->
+      <section class="home-strips-section">
+        <div class="container home-strips-header">
+          <h2 class="section-heading" style="margin:0;">Ảnh Sinh hoạt Cụm chuyên môn Ngữ Văn THPT</h2>
+          <button type="button" class="icon-edit-square hidden" id="openActivityEditorBtn" title="Quản lý ảnh & các đợt sinh hoạt cụm" aria-label="Quản lý ảnh sinh hoạt cụm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          </button>
+        </div>
+
+        <div id="homePhotoStrips"></div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         TAB 2: KHO HỌC LIỆU (Unlocked after login — School Filter + Card/Table View)
+         ==================================================================== -->
+    <div class="page-view" id="page-kho-hoc-lieu">
+      <div class="page-banner">
+        <div class="container page-banner-inner">
+          <div>
+            <span class="page-banner-kicker">Thư viện học liệu điện tử cấp THPT</span>
+            <h1 class="page-banner-title">Kho Học Liệu Số Môn Ngữ Văn Cấp THPT – TP. Đà Nẵng</h1>
+            <p class="page-banner-sub" id="docsBannerSub">Tra cứu, xem trực tiếp và đóng góp tài liệu chuyên môn Ngữ Văn THPT (Khối 10, 11, 12) theo năm học và danh mục.</p>
+          </div>
+          <button type="button" class="icon-upload-btn hidden" id="openUploadDocBtn" title="Đăng tải tài liệu mới">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Đăng tải học liệu
+          </button>
+        </div>
+      </div>
+
+      <section class="library-section">
+        <div class="container">
+          <!-- Top Ribbon Filter Toolbar -->
+          <div class="library-toolbar">
+            <div class="library-toolbar-row">
+              <div class="year-pills-wrap" id="docScopePills"></div>
+
+              <div class="library-controls-right">
+                <select class="school-filter-select" id="docYearFilterSelect" aria-label="Lọc theo năm học"></select>
+
+                <div class="search-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="docSearchInput" placeholder="Tìm tiêu đề, trường đăng, tóm tắt..." />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Split Category Rail + Workspace -->
+          <div class="library-split-layout">
+            <aside class="category-rail">
+              <div class="rail-head">
+                <span class="rail-title">Danh mục thư mục</span>
+                <button type="button" class="tbl-icon-btn hidden" id="openFolderManagerBtn" title="Chỉnh sửa danh mục thư mục" aria-label="Chỉnh sửa thư mục">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                </button>
+              </div>
+              <div class="rail-list" id="docCategoryRail"></div>
+            </aside>
+
+            <div>
+              <div class="ktdg-subbar hidden" id="docKtdgSubbar"></div>
+              <div id="docListContainer"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         TAB 3 (ADMIN ONLY): QUẢN TRỊ HỆ THỐNG & MẠNG LƯỚI TRƯỜNG
+         ==================================================================== -->
+    <div class="page-view" id="page-quan-tri">
+      <div class="page-banner">
+        <div class="container page-banner-inner">
+          <div>
+            <span class="page-banner-kicker">Quản trị kỹ thuật (Admin)</span>
+            <h1 class="page-banner-title">Điều hành Hệ thống &amp; Tài khoản các Trường THPT</h1>
+            <p class="page-banner-sub">Quản lý danh sách trường THPT tham gia (tự động đồng bộ tài khoản trường), tài khoản khách/admin, cấu hình trang và nhật ký hoạt động.</p>
+          </div>
+        </div>
+      </div>
+
+      <section class="library-section">
+        <div class="container">
+          <div class="admin-panel">
+            <div class="admin-tabs" id="adminTabs">
+              <button class="pill-btn active" data-tab="schools">Quản lý Các Trường THPT</button>
+              <button class="pill-btn" data-tab="users">Quản lý Tài khoản (3 vai trò)</button>
+              <button class="pill-btn" data-tab="settings">Cấu hình Trang &amp; Chân trang</button>
+              <button class="pill-btn" data-tab="logs">Nhật ký hoạt động</button>
+            </div>
+
+            <!-- Admin Tab 1: Schools -->
+            <div class="admin-tab-content" id="adminTabSchools">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                <p style="margin:0; font-size:0.88rem; color:var(--ink-600);">
+                  Danh sách các trường THPT tham gia (<strong id="admScTotalCnt">0</strong> trường). Mỗi trường tự động có 1 tài khoản đăng nhập riêng (mật khẩu mặc định <code>12345</code>).
+                </p>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div class="search-box" style="min-width:200px; max-width:260px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="adminSchoolSearch" placeholder="Tìm tên trường THPT, tài khoản..." />
+                  </div>
+                  <button type="button" class="btn btn-gold btn-sm" id="adminOpenAddSchoolBtn">+ Thêm trường THPT</button>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Đơn vị Trường THPT</th>
+                      <th>Tài khoản đăng nhập</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminSchoolsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Admin Tab 2: Users -->
+            <div class="admin-tab-content hidden" id="adminTabUsers">
+              <form id="addUserForm" class="form-grid" style="margin-bottom:22px; background:var(--bg-page); padding:18px; border-radius:12px; border:1px solid var(--border-warm);">
+                <strong style="font-size:0.9rem; color:var(--burgundy-950);">+ Cấp thêm tài khoản (Khách kiểm tra hồ sơ / Admin kỹ thuật)</strong>
+                <div class="form-row-2">
+                  <div class="field"><label>Tên đăng nhập *</label><input name="username" required placeholder="VD: sogddt, khach2" /></div>
+                  <div class="field"><label>Mật khẩu *</label><input name="password" type="password" required minlength="4" value="12345" /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label>Tên hiển thị *</label><input name="full_name" required placeholder="VD: Chuyên viên Sở GD&ĐT" /></div>
+                  <div class="field">
+                    <label>Vai trò *</label>
+                    <select name="role">
+                      <option value="guest">Khách (Chỉ xem &amp; tải học liệu)</option>
+                      <option value="school">Trường (Đăng &amp; quản lý tài liệu của đơn vị)</option>
+                      <option value="admin">Admin (Quản trị kỹ thuật toàn hệ thống)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field"><label>Đơn vị / Ghi chú</label><input name="title" placeholder="VD: Phòng Giáo dục Trung học – Sở GD&ĐT Đà Nẵng" /></div>
+                <div><button type="submit" class="btn-modal-primary">Tạo tài khoản</button></div>
+              </form>
+              <div class="table-scroll">
+                <table class="admin-table">
+                  <thead><tr><th>Tên đăng nhập</th><th>Tên hiển thị</th><th>Vai trò</th><th>Đơn vị / Chức danh</th><th>Thao tác</th></tr></thead>
+                  <tbody id="adminUsersTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Admin Tab 3: Settings -->
+            <div class="admin-tab-content hidden" id="adminTabSettings">
+              <div class="settings-mode-card">
+                <div class="settings-mode-head">
+                  <div>
+                    <h4 class="settings-mode-title">Kiểu hiển thị Ảnh Sinh hoạt Cụm trên Trang chủ</h4>
+                    <p class="settings-mode-sub">Chọn riêng kiểu <strong>Lưới ảnh</strong> hoặc <strong>Banner chạy</strong> cho từng phần hiển thị.</p>
+                  </div>
+                </div>
+                <div id="settingsActivityModesList" class="settings-mode-list"></div>
+              </div>
+
+              <form id="settingsForm" class="form-grid">
+                <div class="form-row-2">
+                  <div class="field"><label>Tên Kho học liệu</label><input name="site_name" id="setSiteName" /></div>
+                  <div class="field"><label>Năm học (tự động từ 05/09 hằng năm)</label><input id="setSchoolYear" disabled style="background:var(--bg-cream); color:var(--ink-400);" /></div>
+                </div>
+                <div class="field"><label>Địa phương</label><input name="city_label" id="setCityLabel" /></div>
+                <div class="field"><label>Khẩu hiệu chân trang</label><input name="slogan" id="setSlogan" /></div>
+                <div class="field"><label>Giới thiệu chung</label><textarea name="intro" id="setIntro" rows="3"></textarea></div>
+                <div><button type="submit" class="btn-modal-primary">Lưu cấu hình</button></div>
+              </form>
+            </div>
+
+            <!-- Admin Tab 4: Logs -->
+            <div class="admin-tab-content hidden" id="adminTabLogs">
+              <div class="table-scroll">
+                <table class="admin-table">
+                  <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Vai trò</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
+                  <tbody id="adminLogsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-spread">
+        <div class="footer-brand-row">
+          <div class="brand-emblem" style="width:46px; height:46px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <div>
+            <h3 class="footer-brand-title" id="footerSiteName">Kho Học Liệu Số Môn Ngữ Văn Cấp THPT</h3>
+            <div class="footer-brand-city" id="footerCityLabel">Thành phố Đà Nẵng</div>
+          </div>
+        </div>
+
+        <p class="footer-slogan" id="footerSlogan">
+          GÌN GIỮ TINH HOA NGÔN NGỮ – KẾT NỐI CHUYÊN MÔN – LAN TỎA VĂN HÓA ĐỌC
+        </p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container" id="footerCopyright">
+        © 2026 Kho Học Liệu Số Môn Ngữ Văn Cấp THPT – Thành phố Đà Nẵng
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: LOGIN ==================== -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-box login-modal-box">
+      <button type="button" class="icon-close-btn login-close-btn" data-close-modal="loginModal" aria-label="Đóng">✕</button>
+      <div class="login-hero">
+        <div class="login-hero-emblem">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <h3>Đăng nhập hệ thống</h3>
+        <p>Kho Học Liệu Số Môn Ngữ Văn Cấp THPT • TP. Đà Nẵng</p>
+      </div>
+      <form id="loginForm">
+        <div class="modal-body form-grid">
+          <div class="field">
+            <label for="loginUsername">Tên đăng nhập</label>
+            <div class="login-input-wrap">
+              <span class="login-input-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input id="loginUsername" name="username" required autocomplete="username" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Mật khẩu</label>
+            <div class="login-input-wrap">
+              <span class="login-input-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input id="loginPassword" name="password" type="password" required autocomplete="current-password" />
+              <button type="button" class="login-pwd-toggle" id="loginPwdToggleBtn" aria-label="Hiện/ẩn mật khẩu">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-error hidden" id="loginError"></div>
+          <div class="demo-accounts-box hidden" id="demoAccountsBox"></div>
+          <button type="submit" class="login-submit-btn">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SCHOOL / UNIT PROFILE ==================== -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Hồ sơ đơn vị</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="profileModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="profileForm">
+        <div class="modal-body form-grid">
+          <div class="avatar-upload-box" id="profileAvatarBox">
+            <div class="avatar-preview-circle" id="profileAvatarPreview">ĐN</div>
+            <div style="flex:1; min-width:0;">
+              <label for="profileAvatarInput" style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">
+                Logo / Ảnh đại diện trường (JPG, PNG, WEBP)
+              </label>
+              <input id="profileAvatarInput" name="avatar" type="file" accept="image/*" style="font-size:0.8rem;" />
+              <input type="hidden" id="profileClearAvatar" name="clear_avatar" value="0" />
+              <button type="button" class="btn-avatar-delete hidden" id="profileDeleteAvatarBtn">✕ Xóa ảnh đại diện</button>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label>Tên đăng nhập (không thể đổi)</label>
+              <input id="profileUsername" disabled style="background:var(--bg-cream); color:var(--ink-400);" />
+            </div>
+            <div class="field">
+              <label>Tên đơn vị / Trường *</label>
+              <input id="profileFullName" name="full_name" required />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field" id="profileDistrictField"><label>Phường</label><input id="profileDistrict" name="district" placeholder="VD: Phường Hải Châu" /></div>
+            <div class="field"><label>Email liên hệ</label><input id="profileEmail" name="email" type="email" placeholder="Nhập email liên hệ..." /></div>
+          </div>
+          <div class="field" id="profileAddressField"><label>Địa chỉ trường</label><input id="profileAddress" name="address" placeholder="Nhập địa chỉ trường..." /></div>
+          <div class="field" id="profileBioField"><label>Mô tả ngắn</label><textarea id="profileBio" name="bio" rows="2" placeholder="Nhập mô tả ngắn..."></textarea></div>
+          <div class="form-error hidden" id="profileError"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="profileModal">Hủy</button>
+          <button type="submit" class="btn-modal-primary">Lưu hồ sơ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CHANGE PASSWORD ==================== -->
+  <div class="modal-backdrop" id="passwordModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Đổi mật khẩu</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="passwordModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="passwordForm">
+        <div class="modal-body form-grid">
+          <div class="field"><label>Mật khẩu hiện tại *</label><input id="pwdCurrent" type="password" required /></div>
+          <div class="field"><label>Mật khẩu mới * (tối thiểu 4 ký tự)</label><input id="pwdNew" type="password" required minlength="4" /></div>
+          <div class="field"><label>Nhập lại mật khẩu mới *</label><input id="pwdConfirm" type="password" required minlength="4" /></div>
+          <div class="form-error hidden" id="passwordError"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="passwordModal">Hủy</button>
+          <button type="submit" class="btn-modal-primary">Cập nhật mật khẩu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: UPLOAD / EDIT DOCUMENT ==================== -->
+  <div class="modal-backdrop" id="uploadDocModal">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3 id="docModalTitle">Đăng tải học liệu</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="uploadDocModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="uploadDocForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" id="docIdInput" value="" />
+          <input type="hidden" id="docCategoryInput" value="" />
+
+          <div class="field">
+            <label>Danh mục học liệu *</label>
+            <div class="seg-options" id="docCategorySegs"></div>
+          </div>
+
+          <div class="form-row-2 hidden" id="docKtdgFields">
+            <div class="field">
+              <label>Phân loại Kiểm tra đánh giá *</label>
+              <input type="hidden" id="docKtdgTypeInput" value="Hướng dẫn ôn tập" />
+              <div class="seg-options" id="docKtdgTypeSegs">
+                <button type="button" class="seg-opt active" data-ktdg-type-opt="Hướng dẫn ôn tập">Hướng dẫn ôn tập</button>
+                <button type="button" class="seg-opt" data-ktdg-type-opt="Đề kiểm tra & Đáp án">Đề kiểm tra &amp; Đáp án</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Khối lớp *</label>
+              <input type="hidden" id="docKtdgGradeInput" value="Khối 10" />
+              <div class="seg-options" id="docKtdgGradeSegs">
+                <button type="button" class="seg-opt active" data-ktdg-grade-opt="Khối 10">Khối 10</button>
+                <button type="button" class="seg-opt" data-ktdg-grade-opt="Khối 11">Khối 11</button>
+                <button type="button" class="seg-opt" data-ktdg-grade-opt="Khối 12">Khối 12</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Tiêu đề tài liệu *</label>
+            <input name="title" id="docTitleInput" required placeholder="VD: Chuyên đề đọc hiểu văn bản nghị luận lớp 12..." />
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label>Năm học *</label>
+              <select name="school_year" id="docYearInput" required></select>
+            </div>
+            <div class="field hidden" id="docAdminSchoolPickWrap">
+              <label>Đơn vị đăng tải (Admin có thể đổi)</label>
+              <select id="docAdminSchoolSelect"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Đính kèm tài liệu</label>
+            <div class="attach-mode-bar" role="tablist" aria-label="Hình thức đính kèm tài liệu">
+              <button type="button" class="attach-mode-btn active" data-attach-mode="file">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Tải tệp trực tiếp
+              </button>
+              <button type="button" class="attach-mode-btn" data-attach-mode="drive">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                Gắn link Google Drive
+              </button>
+            </div>
+
+            <div id="docUploadFilePane" class="attach-pane">
+              <input id="docFileInput" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.jpg,.jpeg,.png,.webp" />
+              <div class="attach-hint">Hỗ trợ chọn nhiều tệp: PDF, Word, Excel, PowerPoint, ảnh, ZIP...</div>
+            </div>
+
+            <div id="docUploadDrivePane" class="attach-pane hidden">
+              <div class="drive-link-inputs">
+                <input id="docDriveUrlInput" type="url" placeholder="Dán liên kết Google Drive / Docs / Sheets / Slides (https://drive.google.com/...)" />
+                <div class="drive-link-row">
+                  <input id="docDriveNameInput" type="text" placeholder="Tên tệp hiển thị (VD: Chuyên đề Ngữ Văn 12.pdf)" />
+                  <button type="button" class="btn-drive-add" id="docAddDriveLinkBtn">+ Thêm link</button>
+                </div>
+              </div>
+              <div class="attach-hint">Lưu ý: bật quyền chia sẻ “Bất kỳ ai có đường liên kết đều xem được” để hiển thị trực tiếp như tệp tải lên.</div>
+            </div>
+          </div>
+          <div id="docCurrentFileBar" class="doc-file-preview-list hidden"></div>
+
+          <div class="field">
+            <label>Tóm tắt ngắn</label>
+            <input id="docSummaryInput" placeholder="Mô tả ngắn hiển thị ngoài thẻ tài liệu..." />
+          </div>
+
+          <div class="field">
+            <label>Nội dung chi tiết</label>
+            <textarea id="docContentInput" rows="5" placeholder="Nhập nội dung văn bản, ghi chú hướng dẫn sử dụng học liệu..."></textarea>
+          </div>
+          <div class="form-error hidden" id="uploadDocError"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="uploadDocModal">Hủy</button>
+          <button type="submit" class="btn-modal-primary" id="docSubmitBtn">Lưu vào Kho học liệu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INLINE DOCUMENT VIEWER & READER ==================== -->
+  <div class="modal-backdrop" id="docDetailModal">
+    <div class="modal-box modal-lg doc-viewer-modal-box" id="docDetailBox">
+      <div class="modal-head">
+        <div style="min-width:0; flex:1;">
+          <div class="doc-badges" id="detailDocBadges" style="margin-bottom:5px;"></div>
+          <h3 id="detailDocTitle" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Tiêu đề tài liệu</h3>
+        </div>
+        <div style="display:inline-flex; align-items:center; gap:8px; flex-shrink:0;">
+          <a class="btn-viewer-dl hidden" id="detailDocDownloadBtn" href="#" download title="Tải tệp này về máy">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Tải xuống</span>
+          </a>
+          <a class="icon-close-btn hidden" id="detailDocExtLink" href="#" target="_blank" rel="noopener" title="Mở toàn màn hình ở tab mới" aria-label="Mở tab mới">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          <button type="button" class="icon-close-btn" data-close-modal="docDetailModal" aria-label="Đóng">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="detailDocModalBody">
+        <div class="doc-meta-line" id="detailDocMeta" style="margin-bottom:10px;"></div>
+        <div class="doc-inline-tabs hidden" id="detailDocFileTabs"></div>
+        <div class="doc-inline-stage hidden" id="detailDocFrameWrap">
+          <iframe class="doc-inline-frame" id="detailDocIframe" src="about:blank" allow="autoplay"></iframe>
+        </div>
+        <div class="doc-reader-sheet" id="detailDocContent"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-modal-cancel" data-close-modal="docDetailModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACTIVITY & PHOTO FRAMES MANAGER ==================== -->
+  <div class="modal-backdrop" id="activityEditorModal">
+    <div class="modal-box modal-lg" style="max-width:860px;">
+      <div class="modal-head">
+        <h3>Quản lý Ảnh Sinh hoạt Cụm theo Năm / Đợt</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="activityEditorModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="admin-tabs" id="activityEditorTabs" style="margin-bottom:16px;">
+          <button type="button" class="pill-btn active" data-ed-tab="content">Tải ảnh / Sửa ảnh theo đợt</button>
+          <button type="button" class="pill-btn hidden" id="edTabManageBtn" data-ed-tab="manage">Quản lý các Đợt / Năm sinh hoạt</button>
+        </div>
+
+        <div id="edPaneContent" class="form-grid">
+          <div class="field">
+            <label>Đợt / Năm sinh hoạt cụm</label>
+            <select id="edActivitySelect"></select>
+          </div>
+
+          <div style="background:var(--bg-page); border:1px dashed var(--border-warm); border-radius:12px; padding:14px;">
+            <div style="font-size:0.86rem; font-weight:700; color:var(--burgundy-900); margin-bottom:10px;">
+              + Tải ảnh thật để bù vào khung (tự động nén WebP siêu nhẹ, giữ nét Full HD)
+            </div>
+            <div class="form-grid" style="gap:10px;">
+              <div class="form-row-2">
+                <div class="field">
+                  <label>Tiêu đề / Chú thích ảnh</label>
+                  <input id="edNewTitle" placeholder="VD: Hội thảo chuyên môn Ngữ Văn cấp Thành phố..." />
+                </div>
+                <div class="field">
+                  <label>Ngày diễn ra</label>
+                  <input id="edNewDate" type="date" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label>Chọn tệp hình ảnh *</label>
+                  <input id="edNewFiles" type="file" accept="image/*" multiple />
+                </div>
+                <div class="field">
+                  <label>Mô tả ngắn (tùy chọn)</label>
+                  <input id="edNewDesc" placeholder="Ghi chú ngắn hiển thị khi phóng to ảnh..." />
+                </div>
+              </div>
+              <div>
+                <button type="button" class="btn-modal-primary" id="edUploadNewBtn" style="padding:7px 15px; font-size:0.84rem;">Tải ảnh vào khung này</button>
+              </div>
+              <div class="form-error hidden" id="edUploadError"></div>
+            </div>
+          </div>
+
+          <div style="font-size:0.84rem; font-weight:700; color:var(--ink-800);">Ảnh đã tải trong mục này</div>
+          <div id="edPhotosList" class="form-grid" style="gap:10px;"></div>
+        </div>
+
+        <div id="edPaneManage" class="form-grid hidden">
+          <form id="createActivityForm" class="form-grid" style="background:var(--bg-page); border:1px solid var(--border-warm); border-radius:10px; padding:14px;">
+            <strong style="font-size:0.86rem; color:var(--burgundy-900);">+ Thêm đợt / năm sinh hoạt mới</strong>
+            <div class="form-row-2">
+              <div class="field"><label>Tên đợt / năm *</label><input id="newActName" required placeholder="VD: Đợt tháng 12/2026, Năm học 2027 - 2028..." /></div>
+              <div class="field">
+                <label>Kiểu hiển thị trên Trang chủ</label>
+                <select id="newActMode">
+                  <option value="bento">Lưới ảnh</option>
+                  <option value="marquee">Banner chạy</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label>Mô tả ngắn</label><input id="newActDesc" placeholder="Ghi chú ngắn về đợt sinh hoạt cụm..." /></div>
+            <div><button type="submit" class="btn-modal-primary" style="padding:7px 15px; font-size:0.84rem;">Thêm đợt mới</button></div>
+          </form>
+          <div id="edActivitiesManageList" class="form-grid" style="gap:8px;"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-modal-cancel" data-close-modal="activityEditorModal">Đóng</button>
+        <button type="button" class="btn-modal-primary" id="edSaveAllBtn">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HOMEPAGE CONTENT EDITOR (Admin) ==================== -->
+  <div class="modal-backdrop" id="homeEditorModal">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3>Chỉnh sửa nội dung Trang chủ</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="homeEditorModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="homeEditorForm">
+        <div class="modal-body form-grid">
+          <div class="form-row-2">
+            <div class="field"><label>Tên Kho học liệu *</label><input id="heSiteName" name="site_name" required /></div>
+            <div class="field"><label>Thành phố / Địa phương *</label><input id="heCityLabel" name="city_label" required /></div>
+          </div>
+          <div class="field"><label>Đơn vị chủ quản (Sở GD&amp;ĐT)</label><input id="heAboutTitle" name="about_title" /></div>
+          <div class="field"><label>Đoạn giới thiệu 1 (Về Sở GD&amp;ĐT TP. Đà Nẵng)</label><textarea id="heHeroDesc" name="hero_desc" rows="3"></textarea></div>
+          <div class="field"><label>Đoạn giới thiệu 2 (Về Kho học liệu số môn Ngữ Văn)</label><textarea id="heIntro" name="intro" rows="3"></textarea></div>
+          <div class="field"><label>Đoạn giới thiệu 3 (Về hoạt động sinh hoạt chuyên môn cụm)</label><textarea id="heAboutQuote" name="about_quote" rows="3"></textarea></div>
+          <div class="field"><label>Khẩu hiệu chân trang</label><input id="heSlogan" name="slogan" /></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="homeEditorModal">Hủy</button>
+          <button type="submit" class="btn-modal-primary">Lưu Trang chủ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT SCHOOL (Admin) ==================== -->
+  <div class="modal-backdrop" id="schoolModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="schoolModalTitle">Thêm đơn vị Trường</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="schoolModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="schoolForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" id="schoolIdInput" value="" />
+          <div class="avatar-upload-box">
+            <div class="avatar-preview-circle" id="schoolAvatarPreview">TR</div>
+            <div style="flex:1; min-width:0;">
+              <label for="schoolAvatarInput" style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">Logo trường (tùy chọn)</label>
+              <input id="schoolAvatarInput" name="avatar" type="file" accept="image/*" style="font-size:0.8rem;" />
+              <input type="hidden" id="schoolClearAvatar" name="clear_avatar" value="0" />
+              <button type="button" class="btn-avatar-delete hidden" id="schoolDeleteAvatarBtn">✕ Xóa logo</button>
+            </div>
+          </div>
+          <div class="field"><label>Tên Trường *</label><input id="schoolNameInput" name="name" required placeholder="VD: Trường THPT Hòa Vang" /></div>
+          <div class="form-row-2">
+            <div class="field"><label>Phường</label><input id="schoolDistrictInput" name="district" placeholder="VD: Phường Cẩm Lệ" /></div>
+            <div class="field"><label>Email liên hệ</label><input id="schoolEmailInput" name="email" type="email" /></div>
+          </div>
+          <div class="field"><label>Địa chỉ trường</label><input id="schoolAddressInput" name="address" /></div>
+          <div class="field"><label>Mô tả ngắn</label><textarea id="schoolBioInput" name="bio" rows="2"></textarea></div>
+          <div class="form-error hidden" id="schoolFormError"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="schoolModal">Hủy</button>
+          <button type="submit" class="btn-modal-primary" id="schoolSubmitBtn">Lưu đơn vị trường</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT USER ACCOUNT (Admin) ==================== -->
+  <div class="modal-backdrop" id="editUserModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Chỉnh sửa tài khoản</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="editUserModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="editUserForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" id="editUserId" />
+          <div class="field"><label>Tên đăng nhập *</label><input id="editUserUsername" required /></div>
+          <div class="form-row-2">
+            <div class="field"><label>Tên hiển thị *</label><input id="editUserFullName" required /></div>
+            <div class="field"><label>Đơn vị / Chức danh</label><input id="editUserTitle" /></div>
+          </div>
+          <div class="field"><label>Đặt lại mật khẩu mới (để trống nếu giữ nguyên)</label><input id="editUserPassword" type="password" placeholder="Nhập mật khẩu mới..." /></div>
+          <div class="form-error hidden" id="editUserError"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="editUserModal">Hủy</button>
+          <button type="submit" class="btn-modal-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FOLDER MANAGER (Admin) ==================== -->
+  <div class="modal-backdrop" id="folderManagerModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Chỉnh sửa Danh mục thư mục</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="folderManagerModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <form id="addFolderForm" style="display:flex; gap:8px;">
+          <input id="newFolderNameInput" required placeholder="Tên thư mục mới (VD: Bồi dưỡng HSG...)" style="flex:1; padding:9px 12px; border:1px solid var(--border-warm); border-radius:9px;" />
+          <button type="submit" class="btn-modal-primary" style="padding:9px 15px;">+ Thêm</button>
+        </form>
+        <div style="font-size:0.82rem; font-weight:700; color:var(--ink-600);">Danh sách thư mục hiện có (sắp xếp, đổi tên hoặc xóa thư mục trống)</div>
+        <div id="folderManagerList" class="form-grid" style="gap:8px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-modal-cancel" data-close-modal="folderManagerModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CIRCULAR AVATAR CROPPER ==================== -->
+  <div class="modal-backdrop" id="avatarCropModal">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>Cắt logo / ảnh đại diện</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="avatarCropModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="crop-stage-wrap">
+          <div class="crop-viewport" id="cropViewport">
+            <img id="cropSourceImg" src="" alt="Crop preview" />
+            <div class="crop-circle-mask"></div>
+          </div>
+          <div class="crop-zoom-row">
+            <span>Thu nhỏ</span>
+            <input type="range" id="cropZoomSlider" min="1" max="3" step="0.02" value="1" />
+            <span>Phóng to</span>
+          </div>
+          <div class="crop-hint">Kéo ảnh trong khung để căn giữa biểu trưng vào vòng tròn.</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-modal-cancel" id="cropResetBtn" style="margin-right:auto;">Đặt lại</button>
+        <button type="button" class="btn-modal-cancel" data-close-modal="avatarCropModal">Hủy</button>
+        <button type="button" class="btn-modal-primary" id="cropApplyBtn">Cắt &amp; chọn ảnh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: STORAGE STATS (Admin) ==================== -->
+  <div class="modal-backdrop" id="storageStatsModal">
+    <div class="modal-box modal-lg" style="max-width:680px;">
+      <div class="modal-head">
+        <h3>Quản lý dung lượng lưu trữ</h3>
+        <button type="button" class="icon-close-btn" data-close-modal="storageStatsModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body form-grid" id="storageStatsBody">
+        <div style="text-align:center; padding:24px; color:var(--ink-400);">Đang tải số liệu...</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-modal-cancel" id="refreshStorageStatsBtn" style="margin-right:auto;">Làm mới</button>
+        <button type="button" class="btn-modal-primary" data-close-modal="storageStatsModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX ==================== -->
+  <div class="lightbox-backdrop" id="lightbox">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Đóng">✕</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Ảnh trước">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="lightbox-stage">
+      <img class="lightbox-img" id="lightboxImg" src="" alt="" />
+      <div class="lightbox-meta">
+        <h4 id="lightboxTitle"></h4>
+        <p id="lightboxDesc"></p>
+      </div>
+    </div>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Ảnh tiếp theo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+
+  <!-- ==================== MODAL: CUSTOM CONFIRM DIALOG ==================== -->
+  <div class="modal-backdrop" id="confirmDialogModal" style="z-index:360;">
+    <div class="modal-box confirm-dialog-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMsg">
+      <div class="confirm-dialog-body">
+        <div class="confirm-dialog-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/>
+            <path d="M14 11v6"/>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+        </div>
+        <div class="confirm-dialog-copy">
+          <h3 id="confirmDialogTitle">Xác nhận xóa</h3>
+          <p id="confirmDialogMsg">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+        </div>
+      </div>
+      <div class="confirm-dialog-foot">
+        <button type="button" class="btn-modal-cancel" id="confirmCancelBtn">Hủy</button>
+        <button type="button" class="btn-confirm-danger" id="confirmOkBtn">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js?v=19"></script>
+</body>
+</html>
