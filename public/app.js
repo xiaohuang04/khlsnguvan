@@ -2195,7 +2195,7 @@ function bindEvents() {
     showToast(state.editMode ? "Đã bật chế độ chỉnh sửa Trang chủ." : "Đã quay lại giao diện hiển thị.");
   });
 
-  // Homepage Hero Slider prev/next buttons
+  // Homepage Hero Slider prev/next buttons + touch swipe on mobile
   $("#homeSliderPrev")?.addEventListener("click", (e) => {
     e.stopPropagation();
     goToHomeSlide(state.homeSlideIdx - 1);
@@ -2204,6 +2204,47 @@ function bindEvents() {
     e.stopPropagation();
     goToHomeSlide(state.homeSlideIdx + 1);
   });
+  (() => {
+    const sliderEl = $("#homeHeroSlider");
+    if (!sliderEl) return;
+    let sx = 0;
+    let sy = 0;
+    sliderEl.addEventListener("touchstart", (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    sliderEl.addEventListener("touchend", (e) => {
+      if (!e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        goToHomeSlide(state.homeSlideIdx + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+  })();
+
+  // Lightbox touch swipe left/right on mobile
+  (() => {
+    const lbEl = $("#lightbox");
+    if (!lbEl) return;
+    let sx = 0;
+    let sy = 0;
+    lbEl.addEventListener("touchstart", (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    lbEl.addEventListener("touchend", (e) => {
+      if (!e.changedTouches || !e.changedTouches[0] || !state.lightboxList.length) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        state.lightboxIdx = (state.lightboxIdx + (dx < 0 ? 1 : -1) + state.lightboxList.length) % state.lightboxList.length;
+        updateLightboxView();
+      }
+    }, { passive: true });
+  })();
 
   // Homepage Editor triggers
   $("#openHomeEditorBtn")?.addEventListener("click", openHomeEditorModal);

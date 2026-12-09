@@ -535,6 +535,15 @@ function buildDocViewerHtml(doc, activeIdx = 0, embedded = false) {
     .file-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; background: #eef4ff; border: 1px solid #dbe8ff; border-radius: 10px; margin-bottom: 18px; font-size: 0.9rem; }
     .summary { background: #f2f9ff; border-left: 3px solid #0284c7; padding: 12px 15px; border-radius: 6px; font-size: 0.92rem; color: #243350; }
     .doc-text { white-space: pre-wrap; font-family: inherit; font-size: 0.96rem; line-height: 1.85; color: #243350; margin: 18px 0 0; }
+    @media (max-width: 640px) {
+      .file-tabs { height: 46px; padding: 0 10px; gap: 8px; }
+      .file-title-pill { font-size: 0.78rem; }
+      .file-tab { max-width: 170px; padding: 5px 10px; font-size: 0.74rem; }
+      .top-dl-btn { padding: 6px 10px; font-size: 0.76rem; }
+      .sheet { width: calc(100% - 20px); margin: 14px auto; padding: 18px 16px; border-radius: 12px; }
+      .sheet h1 { font-size: 1.2rem; }
+      .doc-text { font-size: 0.9rem; line-height: 1.7; }
+    }
   </style>
 </head>
 <body class="${fileUrl ? "" : "text-only"}">
