@@ -37,7 +37,7 @@ function getRealtimeSchoolYearInfo() {
   const isSem1 = month > 9 || (month === 9 && day >= 5) || (month === 1 && day <= 15);
   const currentSem = isSem1 ? "Học kỳ I" : "Học kỳ II";
 
-  const baseStart = Math.min(2026, startY);
+  const baseStart = Math.min(2023, startY);
   const years = [];
   for (let y = startY; y >= baseStart; y--) {
     years.push(`${y} - ${y + 1}`);

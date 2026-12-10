@@ -15,7 +15,7 @@ const state = {
   realtime: {
     current_school_year: "2026 - 2027",
     current_semester: "Học kỳ I",
-    available_school_years: ["2026 - 2027"],
+    available_school_years: ["2026 - 2027", "2025 - 2026", "2024 - 2025", "2023 - 2024"],
   },
   schools: [],
   activities: [],

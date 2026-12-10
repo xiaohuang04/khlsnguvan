@@ -78,7 +78,7 @@ def get_realtime_school_year_info():
     else:
         current_sem = "Học kỳ II"
 
-    base_start = min(2026, start_y)
+    base_start = min(2023, start_y)
     years = [f"{y} - {y + 1}" for y in range(start_y, base_start - 1, -1)]
     return current_year, current_sem, years
 
