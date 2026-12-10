@@ -406,8 +406,7 @@ function closeModal(id) {
   if (el) {
     el.classList.remove("open");
     if (id === "docDetailModal") {
-      const iframe = $("#detailDocIframe");
-      if (iframe) iframe.src = "about:blank";
+      clearDocViewerPool();
     }
     syncBodyModalLock();
   }
@@ -1060,11 +1059,62 @@ function getFileDirectDownloadUrl(fileObj) {
   return `${u}?download=1&name=${encodeURIComponent(fname)}`;
 }
 
+function getDriveEmbedUrlClient(rawUrl) {
+  const u = String(rawUrl || "").trim();
+  if (!/^https?:\/\//i.test(u)) return "";
+  let m = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  m = u.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
+  if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  m = u.match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([a-zA-Z0-9_-]+)/);
+  if (m) return `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
+  m = u.match(/drive\.google\.com\/drive\/folders\/([a-zA-Z0-9_-]+)/);
+  if (m) return `https://drive.google.com/embeddedfolderview?id=${m[1]}#list`;
+  return "";
+}
+
+function getFileEmbedDescriptor(fileObj) {
+  if (!fileObj || !fileObj.url) return { type: "card" };
+  const fileUrl = String(fileObj.url).trim();
+  const fileName = String(fileObj.name || "").trim();
+  const extractExt = (s) => {
+    const clean = String(s || "").split(/[?#]/)[0];
+    const dot = clean.lastIndexOf(".");
+    return dot > 0 ? clean.slice(dot).toLowerCase() : "";
+  };
+  const ext = extractExt(fileName) || extractExt(fileUrl);
+
+  const driveEmbed = getDriveEmbedUrlClient(fileUrl);
+  if (driveEmbed) return { type: "iframe", src: driveEmbed };
+  if (ext === ".pdf") return { type: "iframe", src: fileUrl };
+  if ([".jpg", ".jpeg", ".png", ".webp", ".gif", ".jfif"].includes(ext)) return { type: "image", src: fileUrl };
+  if ([".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"].includes(ext) && /^https?:\/\//i.test(fileUrl)) {
+    return { type: "iframe", src: `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}` };
+  }
+  return { type: "card" };
+}
+
+let _docViewerSessionId = 0;
+let _docViewerPanes = new Map();
+let _docViewerPreloadTimers = [];
+
+function clearDocViewerPool() {
+  _docViewerSessionId += 1;
+  _docViewerPreloadTimers.forEach((t) => clearTimeout(t));
+  _docViewerPreloadTimers = [];
+  _docViewerPanes.clear();
+  const frameWrap = $("#detailDocFrameWrap");
+  if (frameWrap) frameWrap.innerHTML = "";
+}
+
 function openDocDetail(docId, initialFileIdx = 0) {
   const d = state.documents.find((x) => x.id === docId);
   if (!d) return;
   const files = getDocFiles(d);
   const schoolDisplay = formatSchoolClusterLabel(d.school_name || d.uploaded_by_name, d.school_cluster);
+
+  clearDocViewerPool();
+  const sessionId = _docViewerSessionId;
 
   $("#detailDocBadges").innerHTML = `
     <span class="badge badge-school">${escapeHtml(schoolDisplay)}</span>
@@ -1080,7 +1130,6 @@ function openDocDetail(docId, initialFileIdx = 0) {
   const box = $("#docDetailBox");
   const tabsWrap = $("#detailDocFileTabs");
   const frameWrap = $("#detailDocFrameWrap");
-  const iframe = $("#detailDocIframe");
   const contentSheet = $("#detailDocContent");
   const extLink = $("#detailDocExtLink");
   const dlBtn = $("#detailDocDownloadBtn");
@@ -1091,9 +1140,70 @@ function openDocDetail(docId, initialFileIdx = 0) {
     frameWrap?.classList.remove("hidden");
     contentSheet?.classList.add("hidden");
 
-    const loadInlineFile = (idx) => {
+    const ensurePane = (idx) => {
+      if (_docViewerPanes.has(idx)) return _docViewerPanes.get(idx);
+      const fileObj = files[idx];
+      const pane = document.createElement("div");
+      pane.className = "doc-viewer-pane";
+      pane.dataset.paneIdx = String(idx);
+
+      const desc = getFileEmbedDescriptor(fileObj);
+      if (desc.type === "iframe") {
+        const loader = document.createElement("div");
+        loader.className = "doc-pane-loader";
+        loader.innerHTML = `<div class="doc-pane-spinner"></div><span>Đang tải xem trước...</span>`;
+        const iframe = document.createElement("iframe");
+        iframe.className = "doc-inline-frame";
+        iframe.setAttribute("allow", "autoplay");
+        const finishLoad = () => {
+          loader.classList.add("done");
+          setTimeout(() => loader.remove(), 220);
+        };
+        iframe.addEventListener("load", finishLoad, { once: true });
+        iframe.src = desc.src;
+        pane.appendChild(loader);
+        pane.appendChild(iframe);
+      } else if (desc.type === "image") {
+        pane.innerHTML = `<div class="doc-inline-img-wrap"><img src="${escapeHtml(desc.src)}" alt="${escapeHtml(fileObj.name)}" /></div>`;
+      } else {
+        const dlHref = getFileDirectDownloadUrl(fileObj);
+        const textBody = d.content || d.summary || "Nhấn nút Tải xuống ở trên để mở tệp trực tiếp trên thiết bị.";
+        pane.innerHTML = `
+          <div class="doc-inline-fallback">
+            <div class="doc-inline-fallback-card">
+              <div class="doc-inline-fallback-banner">
+                <div><strong>Tệp đính kèm:</strong> ${escapeHtml(fileObj.name || "Tài liệu")}</div>
+                <a class="btn-viewer-dl" href="${escapeHtml(dlHref)}" download="${escapeHtml(fileObj.name || "tailieu")}" ${/^https?:\/\//i.test(dlHref) ? 'target="_blank" rel="noopener"' : ""}>⬇ Tải tệp về máy</a>
+              </div>
+              <div style="white-space:pre-wrap; font-size:0.93rem; line-height:1.78; color:var(--ink-800);">${escapeHtml(textBody)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      frameWrap?.appendChild(pane);
+      _docViewerPanes.set(idx, pane);
+      return pane;
+    };
+
+    const scheduleNeighborsPreload = (centerIdx) => {
+      const candidates = [centerIdx + 1, centerIdx + 2, centerIdx - 1].filter(
+        (i) => i >= 0 && i < files.length && !_docViewerPanes.has(i)
+      );
+      candidates.forEach((targetIdx, step) => {
+        const timer = setTimeout(() => {
+          if (sessionId !== _docViewerSessionId) return;
+          ensurePane(targetIdx);
+        }, 450 + step * 350);
+        _docViewerPreloadTimers.push(timer);
+      });
+    };
+
+    const activateInlineFile = (idx) => {
       const activeFile = files[idx];
-      if (iframe) iframe.src = `/doc-viewer/${d.id}?file=${idx}&embed=1`;
+      const activePane = ensurePane(idx);
+      _docViewerPanes.forEach((pane, pIdx) => pane.classList.toggle("active", pIdx === idx));
+
       if (extLink) {
         extLink.href = `/doc-viewer/${d.id}?file=${idx}`;
         extLink.classList.remove("hidden");
@@ -1111,7 +1221,27 @@ function openDocDetail(docId, initialFileIdx = 0) {
         }
         dlBtn.classList.remove("hidden");
       }
-      tabsWrap?.querySelectorAll(".doc-inline-tab-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+      tabsWrap?.querySelectorAll(".doc-inline-tab-btn").forEach((b, i) => {
+        const isAct = i === idx;
+        b.classList.toggle("active", isAct);
+        if (isAct) b.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      });
+
+      // Preload adjacent tabs silently once active tab loads (or after short idle)
+      const activeIframe = activePane.querySelector("iframe");
+      if (activeIframe && !activePane.dataset.preloadedNeighbors) {
+        activePane.dataset.preloadedNeighbors = "1";
+        let triggered = false;
+        const triggerOnce = () => {
+          if (triggered || sessionId !== _docViewerSessionId) return;
+          triggered = true;
+          scheduleNeighborsPreload(idx);
+        };
+        activeIframe.addEventListener("load", triggerOnce, { once: true });
+        _docViewerPreloadTimers.push(setTimeout(triggerOnce, 1200));
+      } else {
+        scheduleNeighborsPreload(idx);
+      }
     };
 
     if (files.length > 1 && tabsWrap) {
@@ -1122,20 +1252,24 @@ function openDocDetail(docId, initialFileIdx = 0) {
             `<button type="button" class="doc-inline-tab-btn ${idx === safeIdx ? "active" : ""}" data-inline-file-idx="${idx}" title="${escapeHtml(f.name)}">${idx + 1}. ${escapeHtml(f.name)}</button>`
         )
         .join("");
-      tabsWrap.querySelectorAll("[data-inline-file-idx]").forEach((btn) =>
-        btn.addEventListener("click", () => loadInlineFile(Number(btn.dataset.inlineFileIdx)))
-      );
+      tabsWrap.querySelectorAll("[data-inline-file-idx]").forEach((btn) => {
+        const idx = Number(btn.dataset.inlineFileIdx);
+        btn.addEventListener("click", () => activateInlineFile(idx));
+        // Hover/touch warm-prefetch before the click even finishes!
+        btn.addEventListener("pointerenter", () => {
+          if (sessionId === _docViewerSessionId && !_docViewerPanes.has(idx)) ensurePane(idx);
+        }, { passive: true });
+      });
     } else if (tabsWrap) {
       tabsWrap.classList.add("hidden");
       tabsWrap.innerHTML = "";
     }
 
-    loadInlineFile(safeIdx);
+    activateInlineFile(safeIdx);
   } else {
     box?.classList.remove("has-inline-viewer");
     tabsWrap?.classList.add("hidden");
     frameWrap?.classList.add("hidden");
-    if (iframe) iframe.src = "about:blank";
     if (extLink) extLink.classList.add("hidden");
     if (dlBtn) dlBtn.classList.add("hidden");
     contentSheet?.classList.remove("hidden");
