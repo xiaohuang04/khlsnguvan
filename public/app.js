@@ -786,8 +786,7 @@ function isKtdkCategory(cat) {
   return (
     s.includes("ktđk") ||
     s.includes("ktdk") ||
-    (s.includes("kiểm tra") && (s.includes("định kì") || s.includes("định kỳ"))) ||
-    s.includes("ngân hàng đề")
+    (s.includes("kiểm tra") && (s.includes("định kì") || s.includes("định kỳ")))
   );
 }
 
