@@ -509,7 +509,7 @@ function buildDocViewerHtml(doc, activeIdx = 0, embedded = false) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${title} – Kho Học Liệu Ngữ Văn THPT TP. Đà Nẵng</title>
+  <title>${title} – Kho học liệu số môn Ngữ văn cấp THPT thành phố Đà Nẵng</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -592,6 +592,54 @@ export default async function handler(req, res) {
         ]);
         const settings = {};
         for (const r of settingsRows || []) settings[r.key] = r.value;
+
+        // One-time cloud DB casing normalization: "Kho học liệu số môn Ngữ văn cấp THPT thành phố Đà Nẵng"
+        if (!settings.title_casing_v1) {
+          const normalizeStr = (val) =>
+            String(val || "")
+              .replace(/Kho Học Liệu Số Môn Ngữ Văn Cấp THPT/g, "Kho học liệu số môn Ngữ văn cấp THPT")
+              .replace(/Kho Học Liệu Số Môn Ngữ Văn/g, "Kho học liệu số môn Ngữ văn")
+              .replace(/Ngữ Văn/g, "Ngữ văn")
+              .replace(/Cấp THPT/g, "cấp THPT")
+              .replace(/Thành phố Đà Nẵng/g, "thành phố Đà Nẵng");
+
+          const upserts = [{ key: "title_casing_v1", value: "1" }];
+          for (const k of ["site_name", "city_label", "organizer_name", "address", "about_title", "hero_desc", "intro", "about_quote"]) {
+            if (typeof settings[k] === "string") {
+              const nextVal = normalizeStr(settings[k]);
+              if (nextVal !== settings[k]) {
+                settings[k] = nextVal;
+                upserts.push({ key: k, value: nextVal });
+              }
+            }
+          }
+          settings.title_casing_v1 = "1";
+          const migTasks = [
+            sbQuery("settings", "on_conflict=key", {
+              method: "POST",
+              prefer: "resolution=merge-duplicates",
+              body: upserts,
+            }),
+          ];
+          for (const act of activities || []) {
+            const nd = normalizeStr(act.description || "");
+            if (nd !== (act.description || "")) {
+              act.description = nd;
+              migTasks.push(sbQuery("activities", `id=eq.${act.id}`, { method: "PATCH", body: { description: nd } }));
+            }
+          }
+          for (const ph of photos || []) {
+            const nt = normalizeStr(ph.title || "");
+            const nd = normalizeStr(ph.description || "");
+            if (nt !== (ph.title || "") || nd !== (ph.description || "")) {
+              ph.title = nt;
+              ph.description = nd;
+              migTasks.push(sbQuery("photos", `id=eq.${ph.id}`, { method: "PATCH", body: { title: nt, description: nd } }));
+            }
+          }
+          await Promise.all(migTasks).catch(() => {});
+        }
+
         settings.school_year = realtime.current_school_year;
 
         const unameBySchool = new Map();

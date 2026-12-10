@@ -453,19 +453,19 @@ def init_db():
 
     # Seed settings
     default_settings = {
-        "site_name": "Kho Học Liệu Số Môn Ngữ Văn Cấp THPT",
-        "city_label": "Thành phố Đà Nẵng",
-        "organizer_name": "Chuyên môn Ngữ Văn Cấp THPT • Thành phố Đà Nẵng",
+        "site_name": "Kho học liệu số môn Ngữ văn cấp THPT",
+        "city_label": "thành phố Đà Nẵng",
+        "organizer_name": "Chuyên môn Ngữ văn cấp THPT • thành phố Đà Nẵng",
         "slogan": "GÌN GIỮ TINH HOA NGÔN NGỮ – KẾT NỐI CHUYÊN MÔN – LAN TỎA VĂN HÓA ĐỌC",
         "school_year": cur_sy,
-        "address": "Thành phố Đà Nẵng",
+        "address": "thành phố Đà Nẵng",
         "phone": "[Chờ cung cấp]",
         "email": "[Chờ cung cấp]",
         "hero_desc": (
-            "Không gian học liệu số dùng chung của đội ngũ giáo viên Ngữ Văn cấp THPT thành phố Đà Nẵng, "
+            "Không gian học liệu số dùng chung của đội ngũ giáo viên Ngữ văn cấp THPT thành phố Đà Nẵng, "
             "phục vụ đổi mới dạy học theo Chương trình GDPT 2018."
         ),
-        "about_title": "Sở Giáo dục và Đào tạo Thành phố Đà Nẵng",
+        "about_title": "Sở Giáo dục và Đào tạo thành phố Đà Nẵng",
         "intro": (
             "Nơi chia sẻ kế hoạch bài dạy, chuyên đề, ngân hàng đề kiểm tra khối 10, 11, 12 và lưu giữ hình ảnh sinh hoạt chuyên môn cụm THPT qua các đợt."
         ),
@@ -512,8 +512,17 @@ def init_db():
         for k in ("site_name", "organizer_name", "hero_desc", "intro"):
             cur.execute("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)", (k, default_settings[k]))
         cur.execute("UPDATE users SET title = 'Trường THPT' WHERE role = 'school'")
-        cur.execute("UPDATE users SET title = 'Kỹ thuật viên • Ngữ Văn THPT Đà Nẵng' WHERE username = 'admin'")
+        cur.execute("UPDATE users SET title = 'Kỹ thuật viên • Ngữ văn cấp THPT Đà Nẵng' WHERE username = 'admin'")
         cur.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('thpt_branding_v1', '1')")
+
+    # One-time migration: exact Vietnamese title casing ("Kho học liệu số môn Ngữ văn cấp THPT thành phố Đà Nẵng")
+    if not cur.execute("SELECT 1 FROM settings WHERE key = 'title_casing_v1'").fetchone():
+        for k in ("site_name", "city_label", "organizer_name", "address", "about_title", "hero_desc"):
+            cur.execute("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)", (k, default_settings[k]))
+        cur.execute("UPDATE activities SET description = REPLACE(description, 'Ngữ Văn', 'Ngữ văn')")
+        cur.execute("UPDATE photos SET title = REPLACE(title, 'Ngữ Văn', 'Ngữ văn'), description = REPLACE(description, 'Ngữ Văn', 'Ngữ văn')")
+        cur.execute("UPDATE users SET title = REPLACE(title, 'Ngữ Văn', 'Ngữ văn') WHERE username = 'admin'")
+        cur.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('title_casing_v1', '1')")
 
     # Seed / sync all 89 official schools (Cụm 1: 45, Cụm 2: 44)
     seed_official_schools(conn)
@@ -993,7 +1002,7 @@ def build_doc_viewer_html(doc: dict, active_idx: int = 0, embedded: bool = False
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{title} – Kho Học Liệu Ngữ Văn THPT TP. Đà Nẵng</title>
+  <title>{title} – Kho học liệu số môn Ngữ văn cấp THPT thành phố Đà Nẵng</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>

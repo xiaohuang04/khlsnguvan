@@ -68,14 +68,14 @@ const HERO_SLOTS_DEF = [
   {
     key: "hero-1",
     code: "Khung 01 • Ảnh bìa chính",
-    title: "Toàn cảnh Hội nghị / Sinh hoạt chuyên môn Ngữ Văn cấp Thành phố",
+    title: "Toàn cảnh Hội nghị / Sinh hoạt chuyên môn Ngữ văn cấp THPT",
     ratio: "Tỉ lệ 16:10 • Khuyến nghị 1600×1000px",
     cls: "is-hero-main",
   },
   {
     key: "hero-2",
     code: "Khung 02 • Ảnh nổi bật ngang",
-    title: "Báo cáo chuyên đề đổi mới dạy học Ngữ Văn GDPT 2018",
+    title: "Báo cáo chuyên đề đổi mới dạy học Ngữ văn GDPT 2018",
     ratio: "Tỉ lệ 16:9 • Khuyến nghị 1280×720px",
     cls: "is-hero-top",
   },
@@ -89,7 +89,7 @@ const HERO_SLOTS_DEF = [
   {
     key: "hero-4",
     code: "Khung 04 • Văn hóa đọc",
-    title: "Ngày hội Sách & HSG Ngữ Văn",
+    title: "Ngày hội Sách & HSG Ngữ văn",
     ratio: "Tỉ lệ 4:3",
     cls: "is-hero-mini",
   },
@@ -439,11 +439,12 @@ function resolveConfirmDialog(result) {
 /* -------------------- Render: Settings & Branding -------------------- */
 function renderSettings() {
   const s = state.settings;
-  const siteName = s.site_name || "Kho Học Liệu Số Môn Ngữ Văn Cấp THPT";
-  const city = s.city_label || "Thành phố Đà Nẵng";
+  const siteName = s.site_name || "Kho học liệu số môn Ngữ văn cấp THPT";
+  const city = s.city_label || "thành phố Đà Nẵng";
   const year = state.realtime.current_school_year || s.school_year || "2026 - 2027";
+  const fullTitle = [siteName, city].filter(Boolean).join(" ");
 
-  document.title = `${siteName} – ${city}`;
+  document.title = fullTitle;
   $("#headerSiteName").textContent = siteName;
   $("#headerCityLabel").textContent = city;
 
@@ -452,7 +453,7 @@ function renderSettings() {
   if ($("#heroCityAccent")) $("#heroCityAccent").textContent = city;
   if ($("#heroDescText") && s.hero_desc) $("#heroDescText").textContent = s.hero_desc;
 
-  if ($("#homeAboutHeading")) $("#homeAboutHeading").textContent = s.about_title || "Sở Giáo dục và Đào tạo Thành phố Đà Nẵng";
+  if ($("#homeAboutHeading")) $("#homeAboutHeading").textContent = s.about_title || "Sở Giáo dục và Đào tạo thành phố Đà Nẵng";
   if ($("#homeAboutText")) $("#homeAboutText").textContent = s.intro || "";
   if ($("#homeAboutQuote")) {
     const qText = (s.about_quote || "").replace(/^[“"]|[”"]$/g, "");
@@ -463,7 +464,7 @@ function renderSettings() {
   $("#footerSiteName").textContent = siteName;
   $("#footerCityLabel").textContent = city;
   $("#footerSlogan").textContent = s.slogan || "GÌN GIỮ TINH HOA NGÔN NGỮ – KẾT NỐI CHUYÊN MÔN – LAN TỎA VĂN HÓA ĐỌC";
-  $("#footerCopyright").textContent = `© 2026 ${siteName} – ${city}`;
+  $("#footerCopyright").textContent = `© 2026 ${fullTitle}`;
 
   if ($("#setSiteName")) {
     $("#setSiteName").value = siteName;
