@@ -34,6 +34,7 @@ const state = {
   docScopeFilter: "all",
   docYearFilter: "all",
   docCatFilter: "all",
+  docKtdkTermFilter: "all",
   docKtdgType: "Hướng dẫn ôn tập",
   docKtdgGrade: "Khối 10",
   docSearch: "",
@@ -61,6 +62,7 @@ const state = {
 };
 
 const VALID_ROUTES = ["trang-chu", "kho-hoc-lieu", "quan-tri"];
+const KTDK_TERMS = ["Giữa kì", "Cuối kì"];
 const KTDG_TYPES = ["Hướng dẫn ôn tập", "Đề kiểm tra & Đáp án"];
 const KTDG_GRADES = ["Khối 10", "Khối 11", "Khối 12"];
 
@@ -778,6 +780,25 @@ function isKtdgCategory(cat) {
   return s.includes("kiểm tra") && s.includes("đánh giá");
 }
 
+function isKtdkCategory(cat) {
+  const s = String(cat || "").toLowerCase();
+  if (isKtdgCategory(s)) return false;
+  return (
+    s.includes("ktđk") ||
+    s.includes("ktdk") ||
+    (s.includes("kiểm tra") && (s.includes("định kì") || s.includes("định kỳ"))) ||
+    s.includes("ngân hàng đề")
+  );
+}
+
+function parseKtdkTerm(code) {
+  const s = String(code || "").trim().toLowerCase();
+  if (!s) return "";
+  if (s.includes("giữa") || s === "gk") return "Giữa kì";
+  if (s.includes("cuối") || s === "ck") return "Cuối kì";
+  return "";
+}
+
 function parseKtdgCode(code) {
   const parts = String(code || "").split("|").map((x) => x.trim());
   const type = KTDG_TYPES.includes(parts[0]) ? parts[0] : KTDG_TYPES[0];
@@ -904,19 +925,42 @@ function renderDocuments() {
   railEl.querySelectorAll("[data-rail-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.docCatFilter = btn.dataset.railCat;
+      state.docKtdkTermFilter = "all";
       autoPickPopulatedKtdg(state.docCatFilter);
       renderDocuments();
     });
   });
 
-  // 4. Kiểm tra đánh giá sub-filter bar
+  // 4. Sub-filter bar (Ngân hàng đề KTĐK: Tất cả / Giữa kì / Cuối kì; or Kiểm tra đánh giá)
   const inKtdg = isKtdgCategory(state.docCatFilter);
+  const inKtdk = isKtdkCategory(state.docCatFilter);
   const ktdgBar = $("#docKtdgSubbar");
   const baseInFolder = baseByYearSchool.filter(
     (d) => state.docCatFilter === "all" || d.category === state.docCatFilter
   );
 
-  if (inKtdg) {
+  if (inKtdk) {
+    ktdgBar.classList.remove("hidden");
+    const gkCount = baseInFolder.filter((d) => parseKtdkTerm(d.code) === "Giữa kì").length;
+    const ckCount = baseInFolder.filter((d) => parseKtdkTerm(d.code) === "Cuối kì").length;
+    const termOpts = [
+      { key: "all", label: `Tất cả (${baseInFolder.length})` },
+      { key: "Giữa kì", label: `Giữa kì (${gkCount})` },
+      { key: "Cuối kì", label: `Cuối kì (${ckCount})` },
+    ];
+    ktdgBar.innerHTML = `<div class="ktdg-group">${termOpts
+      .map(
+        (opt) =>
+          `<button type="button" class="ktdg-btn ${state.docKtdkTermFilter === opt.key ? "active" : ""}" data-ktdk-term-filter="${escapeHtml(opt.key)}">${escapeHtml(opt.label)}</button>`
+      )
+      .join("")}</div>`;
+    ktdgBar.querySelectorAll("[data-ktdk-term-filter]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.docKtdkTermFilter = b.dataset.ktdkTermFilter;
+        renderDocuments();
+      })
+    );
+  } else if (inKtdg) {
     ktdgBar.classList.remove("hidden");
     const typeBtns = KTDG_TYPES.map((t) => {
       const cnt = baseInFolder.filter((d) => parseKtdgCode(d.code).type === t).length;
@@ -951,6 +995,9 @@ function renderDocuments() {
   // 5. Final search filter
   const q = state.docSearch.trim().toLowerCase();
   const filtered = baseInFolder.filter((d) => {
+    if (inKtdk && state.docKtdkTermFilter !== "all") {
+      if (parseKtdkTerm(d.code) !== state.docKtdkTermFilter) return false;
+    }
     if (inKtdg) {
       const p = parseKtdgCode(d.code);
       if (p.type !== state.docKtdgType || p.grade !== state.docKtdgGrade) return false;
@@ -981,18 +1028,19 @@ function renderDocuments() {
           const canMod = isAdminUser() || (isSchoolUser() && d.uploaded_by === state.user.id);
           const files = getDocFiles(d);
           const schoolDisplay = formatSchoolClusterLabel(d.school_name || d.uploaded_by_name, d.school_cluster);
+          const ktdkTerm = isKtdkCategory(d.category) ? parseKtdkTerm(d.code) : "";
           return `
             <article class="doc-card">
               <div class="doc-card-body">
                 <div class="doc-badges">
-                  <span class="badge badge-school">${escapeHtml(schoolDisplay)}</span>
                   <span class="badge badge-cat">${escapeHtml(d.category)}</span>
+                  ${ktdkTerm ? `<span class="badge badge-term ${ktdkTerm === "Cuối kì" ? "is-ck" : ""}">${escapeHtml(ktdkTerm)}</span>` : ""}
                   ${files.length > 0 ? `<span class="badge badge-files">${files.length} tệp</span>` : ""}
                 </div>
                 <h4 class="doc-title" data-open-doc="${d.id}">${escapeHtml(d.title)}</h4>
                 ${d.summary ? `<p class="doc-summary">${escapeHtml(d.summary)}</p>` : ""}
                 <div class="doc-date-meta" style="margin-top:9px;">
-                  Năm học ${escapeHtml(d.school_year)}${d.doc_date ? " • " + formatDateVN(d.doc_date) : ""}
+                  <strong class="doc-meta-author">${escapeHtml(schoolDisplay)}</strong> • Năm học ${escapeHtml(d.school_year)}${d.doc_date ? " • " + formatDateVN(d.doc_date) : ""}
                 </div>
               </div>
               <div class="doc-card-side">
@@ -1116,9 +1164,10 @@ function openDocDetail(docId, initialFileIdx = 0) {
   clearDocViewerPool();
   const sessionId = _docViewerSessionId;
 
+  const ktdkTerm = isKtdkCategory(d.category) ? parseKtdkTerm(d.code) : "";
   $("#detailDocBadges").innerHTML = `
-    <span class="badge badge-school">${escapeHtml(schoolDisplay)}</span>
     <span class="badge badge-cat">${escapeHtml(d.category)}</span>
+    ${ktdkTerm ? `<span class="badge badge-term ${ktdkTerm === "Cuối kì" ? "is-ck" : ""}">${escapeHtml(ktdkTerm)}</span>` : ""}
     <span class="badge badge-year">Năm học ${escapeHtml(d.school_year)}</span>
   `;
   $("#detailDocTitle").textContent = d.title;
@@ -1285,6 +1334,13 @@ function openDocDetail(docId, initialFileIdx = 0) {
 /* -------------------- Document Upload / Edit Modal -------------------- */
 function syncKtdgModalFields(cat) {
   $("#docKtdgFields").classList.toggle("hidden", !isKtdgCategory(cat));
+  $("#docKtdkFields")?.classList.toggle("hidden", !isKtdkCategory(cat));
+}
+
+function setDocKtdkTerm(v) {
+  const val = KTDK_TERMS.includes(v) ? v : KTDK_TERMS[0];
+  if ($("#docKtdkTermInput")) $("#docKtdkTermInput").value = val;
+  $$("#docKtdkTermSegs .seg-opt").forEach((b) => b.classList.toggle("active", b.dataset.ktdkTermOpt === val));
 }
 
 function setDocCategorySeg(cat) {
@@ -1464,6 +1520,7 @@ function openDocModal(docId = null) {
     const p = parseKtdgCode(d.code);
     setDocKtdgType(p.type);
     setDocKtdgGrade(p.grade);
+    setDocKtdkTerm(parseKtdkTerm(d.code) || KTDK_TERMS[0]);
     $("#docTitleInput").value = d.title || "";
     populateSchoolYearSelect($("#docYearInput"), d.school_year || state.realtime.current_school_year);
     $("#docSummaryInput").value = d.summary || "";
@@ -1476,6 +1533,7 @@ function openDocModal(docId = null) {
     setDocCategorySeg(state.docCatFilter !== "all" ? state.docCatFilter : cats[0]);
     setDocKtdgType(state.docKtdgType);
     setDocKtdgGrade(state.docKtdgGrade);
+    setDocKtdkTerm(state.docKtdkTermFilter !== "all" ? state.docKtdkTermFilter : KTDK_TERMS[0]);
     populateSchoolYearSelect($("#docYearInput"), state.docYearFilter !== "all" ? state.docYearFilter : state.realtime.current_school_year);
   }
   renderDocModalFileList(docId);
@@ -2501,9 +2559,10 @@ function bindEvents() {
     renderAdminPanel();
   });
 
-  // KTDG segmented selectors inside doc modal
+  // KTDG & KTDK segmented selectors inside doc modal
   $$("#docKtdgTypeSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKtdgType(b.dataset.ktdgTypeOpt)));
   $$("#docKtdgGradeSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKtdgGrade(b.dataset.ktdgGradeOpt)));
+  $$("#docKtdkTermSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKtdkTerm(b.dataset.ktdkTermOpt)));
 
   // Dual attachment mode toggle (Direct file vs Google Drive link)
   $$("[data-attach-mode]").forEach((btn) =>
@@ -2546,7 +2605,11 @@ function bindEvents() {
     modalProgress.start("uploadDocModal");
     try {
       const catVal = $("#docCategoryInput").value;
-      const codeVal = isKtdgCategory(catVal) ? `${$("#docKtdgTypeInput").value}|${$("#docKtdgGradeInput").value}` : "";
+      const codeVal = isKtdgCategory(catVal)
+        ? `${$("#docKtdgTypeInput").value}|${$("#docKtdgGradeInput").value}`
+        : isKtdkCategory(catVal)
+        ? $("#docKtdkTermInput")?.value || "Giữa kì"
+        : "";
       if (state.cloudMode) {
         const uploadedNew = [];
         const newFiles = state.docEditNewFiles || [];

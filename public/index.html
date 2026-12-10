@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://view.officeapps.live.com" />
   <link rel="preconnect" href="https://drive.google.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20" />
+  <link rel="stylesheet" href="/styles.css?v=21" />
 </head>
 <body>
   <!-- ==================== EDITORIAL MASTHEAD HEADER ==================== -->
@@ -513,6 +513,15 @@
             </div>
           </div>
 
+          <div class="field hidden" id="docKtdkFields">
+            <label>Phân loại kỳ kiểm tra *</label>
+            <input type="hidden" id="docKtdkTermInput" value="Giữa kì" />
+            <div class="seg-options" id="docKtdkTermSegs">
+              <button type="button" class="seg-opt active" data-ktdk-term-opt="Giữa kì">Giữa kì</button>
+              <button type="button" class="seg-opt" data-ktdk-term-opt="Cuối kì">Cuối kì</button>
+            </div>
+          </div>
+
           <div class="field">
             <label>Tiêu đề tài liệu *</label>
             <input name="title" id="docTitleInput" required placeholder="VD: Chuyên đề đọc hiểu văn bản nghị luận lớp 12..." />
@@ -892,6 +901,6 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=23"></script>
+  <script src="/app.js?v=24"></script>
 </body>
 </html>
