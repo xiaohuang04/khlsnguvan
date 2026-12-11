@@ -1875,7 +1875,7 @@ class AppHandler(BaseHTTPRequestHandler):
             code_val = (fields.get("code") or "").strip()
 
             uploaded_items = list(files.get("files") or []) + list(files.get("file") or [])
-            saved_files = []
+            uploaded_saved = []
             for doc_file in uploaded_items:
                 if not doc_file or not doc_file.get("filename"):
                     continue
@@ -1886,14 +1886,39 @@ class AppHandler(BaseHTTPRequestHandler):
                 safe_name = sanitize_filename(doc_file["filename"])
                 with open(UPLOAD_DOCS_DIR / safe_name, "wb") as f:
                     f.write(doc_file["data"])
-                saved_files.append({
+                uploaded_saved.append({
                     "name": doc_file["filename"],
                     "url": f"/uploads/docs/{urllib.parse.quote(safe_name)}",
                     "size": len(doc_file["data"]),
                 })
 
-            for dl_item in parse_drive_links_field(fields.get("drive_links") or ""):
-                saved_files.append(dl_item)
+            raw_order = fields.get("file_order")
+            if raw_order is not None:
+                try:
+                    manifest = raw_order if isinstance(raw_order, list) else json.loads(raw_order or "[]")
+                except Exception:
+                    manifest = []
+                saved_files = []
+                for it in manifest:
+                    if not isinstance(it, dict):
+                        continue
+                    kind = it.get("kind")
+                    if kind == "new_file":
+                        ui = int(it.get("upload_index", -1))
+                        if 0 <= ui < len(uploaded_saved):
+                            saved_files.append(uploaded_saved[ui])
+                    elif kind in ("existing", "drive"):
+                        url = (it.get("url") or "").strip()
+                        if url:
+                            saved_files.append({
+                                "name": (it.get("name") or "Tài liệu đính kèm").strip(),
+                                "url": url,
+                                "size": int(it.get("size") or 0),
+                            })
+            else:
+                saved_files = list(uploaded_saved)
+                for dl_item in parse_drive_links_field(fields.get("drive_links") or ""):
+                    saved_files.append(dl_item)
 
             file_name, file_url, file_size, clean_files = serialize_doc_files(saved_files)
 
@@ -1971,17 +1996,8 @@ class AppHandler(BaseHTTPRequestHandler):
             code_val = (fields.get("code") if "code" in fields else (existing["code"] or "")).strip()
 
             old_files = parse_doc_files(dict(existing))
-            if "existing_files" in fields:
-                try:
-                    kept_files = json.loads(fields.get("existing_files") or "[]")
-                    if not isinstance(kept_files, list):
-                        kept_files = []
-                except Exception:
-                    kept_files = old_files
-            else:
-                kept_files = list(old_files)
-
             uploaded_items = list(files.get("files") or []) + list(files.get("file") or [])
+            uploaded_saved = []
             for doc_file in uploaded_items:
                 if not doc_file or not doc_file.get("filename"):
                     continue
@@ -1993,14 +2009,51 @@ class AppHandler(BaseHTTPRequestHandler):
                 safe_name = sanitize_filename(doc_file["filename"])
                 with open(UPLOAD_DOCS_DIR / safe_name, "wb") as f:
                     f.write(doc_file["data"])
-                kept_files.append({
+                uploaded_saved.append({
                     "name": doc_file["filename"],
                     "url": f"/uploads/docs/{urllib.parse.quote(safe_name)}",
                     "size": len(doc_file["data"]),
                 })
 
-            for dl_item in parse_drive_links_field(fields.get("drive_links") or ""):
-                kept_files.append(dl_item)
+            raw_order = fields.get("file_order")
+            if raw_order is not None:
+                try:
+                    manifest = raw_order if isinstance(raw_order, list) else json.loads(raw_order or "[]")
+                except Exception:
+                    manifest = []
+                kept_files = []
+                for it in manifest:
+                    if not isinstance(it, dict):
+                        continue
+                    kind = it.get("kind")
+                    if kind == "new_file":
+                        ui = int(it.get("upload_index", -1))
+                        if 0 <= ui < len(uploaded_saved):
+                            kept_files.append(uploaded_saved[ui])
+                    elif kind in ("existing", "drive"):
+                        url = (it.get("url") or "").strip()
+                        if url:
+                            kept_files.append({
+                                "name": (it.get("name") or "Tài liệu đính kèm").strip(),
+                                "url": url,
+                                "size": int(it.get("size") or 0),
+                            })
+            else:
+                if "existing_files" in fields:
+                    try:
+                        ef = fields.get("existing_files")
+                        kept_files = ef if isinstance(ef, list) else json.loads(ef or "[]")
+                        if not isinstance(kept_files, list):
+                            kept_files = []
+                    except Exception:
+                        kept_files = list(old_files)
+                elif "files" in fields and isinstance(fields.get("files"), list):
+                    kept_files = list(fields.get("files"))
+                else:
+                    kept_files = list(old_files)
+                kept_files.extend(uploaded_saved)
+                for dl_item in parse_drive_links_field(fields.get("drive_links") or ""):
+                    kept_files.append(dl_item)
 
             file_name, file_url, file_size, clean_files = serialize_doc_files(kept_files)
             keep_urls = {f["url"] for f in clean_files}

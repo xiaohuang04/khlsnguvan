@@ -299,22 +299,28 @@ function extractToken(req) {
 async function getCurrentUser(req) {
   const token = extractToken(req);
   if (!token) return null;
-  const sessions = await sbQuery("sessions", `token=eq.${encodeURIComponent(token)}&select=user_id&limit=1`);
-  if (!sessions || !sessions.length) return null;
-  const uid = sessions[0].user_id;
-  const users = await sbQuery(
-    "users",
-    `id=eq.${uid}&active=eq.1&select=id,username,full_name,role,title,email,school_id&limit=1`
-  );
-  if (!users || !users.length) return null;
-  const u = users[0];
-  if (u.school_id) {
-    const scs = await sbQuery(
-      "schools",
-      `id=eq.${u.school_id}&select=code,name,short_name,cluster,district,address,contact_name,bio,avatar_url,avatar_color&limit=1`
+  // Fast single-RTT joined lookup via PostgREST FK embedding (sessions -> users -> schools)
+  try {
+    const joined = await sbQuery(
+      "sessions",
+      `token=eq.${encodeURIComponent(token)}&select=user_id,users(id,username,full_name,role,title,email,school_id,active,schools(code,name,short_name,cluster,district,address,contact_name,bio,avatar_url,avatar_color))&limit=1`
     );
-    if (scs && scs.length) {
-      const sc = scs[0];
+    if (!joined || !joined.length) return null;
+    const rawU = joined[0].users;
+    const uRow = Array.isArray(rawU) ? rawU[0] : rawU;
+    if (!uRow || !uRow.active) return null;
+    const scRaw = uRow.schools;
+    const sc = Array.isArray(scRaw) ? scRaw[0] : scRaw;
+    const u = {
+      id: uRow.id,
+      username: uRow.username,
+      full_name: uRow.full_name,
+      role: uRow.role,
+      title: uRow.title,
+      email: uRow.email,
+      school_id: uRow.school_id,
+    };
+    if (sc) {
       u.school_code = sc.code;
       u.school_name = sc.name;
       u.school_short_name = sc.short_name;
@@ -326,8 +332,39 @@ async function getCurrentUser(req) {
       u.avatar_url = sc.avatar_url;
       u.avatar_color = sc.avatar_color;
     }
+    return u;
+  } catch {
+    // Fallback if PostgREST relationship cache is cold
+    const sessions = await sbQuery("sessions", `token=eq.${encodeURIComponent(token)}&select=user_id&limit=1`);
+    if (!sessions || !sessions.length) return null;
+    const uid = sessions[0].user_id;
+    const users = await sbQuery(
+      "users",
+      `id=eq.${uid}&active=eq.1&select=id,username,full_name,role,title,email,school_id&limit=1`
+    );
+    if (!users || !users.length) return null;
+    const u = users[0];
+    if (u.school_id) {
+      const scs = await sbQuery(
+        "schools",
+        `id=eq.${u.school_id}&select=code,name,short_name,cluster,district,address,contact_name,bio,avatar_url,avatar_color&limit=1`
+      );
+      if (scs && scs.length) {
+        const sc = scs[0];
+        u.school_code = sc.code;
+        u.school_name = sc.name;
+        u.school_short_name = sc.short_name;
+        u.school_cluster = sc.cluster;
+        u.district = sc.district;
+        u.school_address = sc.address;
+        u.contact_name = sc.contact_name;
+        u.bio = sc.bio;
+        u.avatar_url = sc.avatar_url;
+        u.avatar_color = sc.avatar_color;
+      }
+    }
+    return u;
   }
-  return u;
 }
 
 /* -------------------- Document Multi-File + Google Drive Helpers -------------------- */
@@ -1154,11 +1191,10 @@ export default async function handler(req, res) {
 
       // Create document (supports both direct uploaded files & Google Drive links!)
       if (path === "/api/documents") {
-        const user = await getCurrentUser(req);
+        const [user, data] = await Promise.all([getCurrentUser(req), readJsonBody(req)]);
         if (!user || !["admin", "school"].includes(user.role)) {
           return sendJson(res, { error: "Chỉ tài khoản Trường hoặc Admin mới có quyền đăng tải tài liệu." }, 403);
         }
-        const data = await readJsonBody(req);
         const title = String(data.title || "").trim();
         if (!title) return sendJson(res, { error: "Vui lòng nhập tiêu đề tài liệu." }, 400);
         const rt = getRealtimeSchoolYearInfo();
@@ -1177,95 +1213,103 @@ export default async function handler(req, res) {
           }
         }
 
-        const created = await sbQuery("documents", "", {
-          method: "POST",
-          prefer: "return=representation",
-          body: {
-            code: String(data.code || "").trim(),
-            title,
-            category: String(data.category || "Sáng kiến kinh nghiệm").trim(),
-            school_year: String(data.school_year || rt.current_school_year).trim(),
-            doc_date: String(data.doc_date || new Date().toISOString().slice(0, 10)).trim(),
-            summary: String(data.summary || "").trim(),
-            content: String(data.content || "").trim(),
-            file_name: ser.file_name,
-            file_url: ser.file_url,
-            file_size: ser.file_size,
-            school_id: schoolId,
-            school_name: schoolName,
-            uploaded_by: user.id,
-            uploaded_by_name: user.role === "admin" ? schoolName : user.full_name,
-          },
-        });
-        await logAction(user, "Đăng tài liệu mới", title);
+        const [created] = await Promise.all([
+          sbQuery("documents", "", {
+            method: "POST",
+            prefer: "return=representation",
+            body: {
+              code: String(data.code || "").trim(),
+              title,
+              category: String(data.category || "Hoạt động sáng kiến").trim(),
+              school_year: String(data.school_year || rt.current_school_year).trim(),
+              doc_date: String(data.doc_date || new Date().toISOString().slice(0, 10)).trim(),
+              summary: String(data.summary || "").trim(),
+              content: String(data.content || "").trim(),
+              file_name: ser.file_name,
+              file_url: ser.file_url,
+              file_size: ser.file_size,
+              school_id: schoolId,
+              school_name: schoolName,
+              uploaded_by: user.id,
+              uploaded_by_name: user.role === "admin" ? schoolName : user.full_name,
+            },
+          }),
+          logAction(user, "Đăng tài liệu mới", title),
+        ]);
         return sendJson(res, { document: { ...created[0], files: ser.files } }, 201);
       }
 
-      // Update document (Admin can edit any + change uploader; School edits own only)
+      // Update document (Fast parallel path: 2 RTTs total when editing without uploading new files!)
       const mUpdDoc = path.match(/^\/api\/documents\/(\d+)$/);
       if (mUpdDoc) {
-        const user = await getCurrentUser(req);
+        const did = Number(mUpdDoc[1]);
+        const [user, rows, data] = await Promise.all([
+          getCurrentUser(req),
+          sbQuery("documents", `id=eq.${did}&limit=1`),
+          readJsonBody(req),
+        ]);
         if (!user || !["admin", "school"].includes(user.role)) {
           return sendJson(res, { error: "Bạn không có quyền chỉnh sửa tài liệu." }, 403);
         }
-        const did = Number(mUpdDoc[1]);
-        const rows = await sbQuery("documents", `id=eq.${did}&limit=1`);
         if (!rows || !rows.length) return sendJson(res, { error: "Không tìm thấy tài liệu." }, 404);
         const cur = rows[0];
         if (user.role !== "admin" && cur.uploaded_by !== user.id) {
           return sendJson(res, { error: "Đơn vị trường chỉ được chỉnh sửa tài liệu do trường mình đăng tải." }, 403);
         }
-        const data = await readJsonBody(req);
         const oldFiles = parseDocFiles(cur);
         const baseFiles = Array.isArray(data.files) ? data.files : oldFiles;
         const driveLinks = parseDriveLinksArray(data.drive_links);
         const ser = serializeDocFiles([...baseFiles, ...driveLinks]);
         const keepUrlSet = new Set(ser.files.map((f) => f.url));
-        for (const ofile of oldFiles) {
-          if (ofile.url && !keepUrlSet.has(ofile.url)) {
-            await sbDeleteStorageByPublicUrl(ofile.url);
-          }
-        }
+        const removedUrls = oldFiles.map((f) => f.url).filter((u) => u && !keepUrlSet.has(u));
 
         let newSchoolId = cur.school_id;
         let newSchoolName = cur.school_name;
         let newUploadedByName = cur.uploaded_by_name;
         if (user.role === "admin" && data.school_id !== undefined) {
           const rawSid = String(data.school_id || "").trim();
-          if (!rawSid) {
-            newSchoolId = null;
-            newSchoolName = "Quản trị viên";
-            newUploadedByName = "Quản trị viên";
-          } else {
-            const scs = await sbQuery("schools", `id=eq.${Number(rawSid)}&select=id,name&limit=1`);
-            if (scs && scs.length) {
-              newSchoolId = scs[0].id;
-              newSchoolName = scs[0].name;
-              newUploadedByName = scs[0].name;
+          const curSidStr = cur.school_id ? String(cur.school_id) : "";
+          if (rawSid !== curSidStr) {
+            if (!rawSid) {
+              newSchoolId = null;
+              newSchoolName = "Quản trị viên";
+              newUploadedByName = "Quản trị viên";
+            } else {
+              const scs = await sbQuery("schools", `id=eq.${Number(rawSid)}&select=id,name&limit=1`);
+              if (scs && scs.length) {
+                newSchoolId = scs[0].id;
+                newSchoolName = scs[0].name;
+                newUploadedByName = scs[0].name;
+              }
             }
           }
         }
 
-        const updated = await sbQuery("documents", `id=eq.${did}`, {
-          method: "PATCH",
-          prefer: "return=representation",
-          body: {
-            code: data.code !== undefined ? String(data.code).trim() : cur.code || "",
-            title: String(data.title || cur.title).trim(),
-            category: String(data.category || cur.category).trim(),
-            school_year: String(data.school_year || cur.school_year).trim(),
-            doc_date: String(data.doc_date || cur.doc_date).trim(),
-            summary: data.summary !== undefined ? String(data.summary).trim() : cur.summary,
-            content: data.content !== undefined ? String(data.content).trim() : cur.content,
-            file_name: ser.file_name,
-            file_url: ser.file_url,
-            file_size: ser.file_size,
-            school_id: newSchoolId,
-            school_name: newSchoolName,
-            uploaded_by_name: newUploadedByName,
-          },
-        });
-        await logAction(user, "Chỉnh sửa tài liệu", updated[0].title);
+        const nextTitle = String(data.title || cur.title).trim();
+        const bgTasks = [
+          sbQuery("documents", `id=eq.${did}`, {
+            method: "PATCH",
+            prefer: "return=representation",
+            body: {
+              code: data.code !== undefined ? String(data.code).trim() : cur.code || "",
+              title: nextTitle,
+              category: String(data.category || cur.category).trim(),
+              school_year: String(data.school_year || cur.school_year).trim(),
+              doc_date: String(data.doc_date || cur.doc_date).trim(),
+              summary: data.summary !== undefined ? String(data.summary).trim() : cur.summary,
+              content: data.content !== undefined ? String(data.content).trim() : cur.content,
+              file_name: ser.file_name,
+              file_url: ser.file_url,
+              file_size: ser.file_size,
+              school_id: newSchoolId,
+              school_name: newSchoolName,
+              uploaded_by_name: newUploadedByName,
+            },
+          }),
+          logAction(user, "Chỉnh sửa tài liệu", nextTitle),
+          ...removedUrls.map((u) => sbDeleteStorageByPublicUrl(u)),
+        ];
+        const [updated] = await Promise.all(bgTasks);
         return sendJson(res, { document: { ...updated[0], files: ser.files } });
       }
 
@@ -1552,11 +1596,11 @@ export default async function handler(req, res) {
         if (user.role !== "admin" && cur.uploaded_by !== user.id) {
           return sendJson(res, { error: "Đơn vị trường chỉ có quyền xóa tài liệu do trường mình đăng." }, 403);
         }
-        for (const f of parseDocFiles(cur)) {
-          await sbDeleteStorageByPublicUrl(f.url);
-        }
-        await sbQuery("documents", `id=eq.${did}`, { method: "DELETE" });
-        await logAction(user, "Xóa tài liệu", cur.title);
+        await Promise.all([
+          sbQuery("documents", `id=eq.${did}`, { method: "DELETE" }),
+          logAction(user, "Xóa tài liệu", cur.title),
+          ...parseDocFiles(cur).map((f) => sbDeleteStorageByPublicUrl(f.url)),
+        ]);
         return sendJson(res, { ok: true });
       }
 

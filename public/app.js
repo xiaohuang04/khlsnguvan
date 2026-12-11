@@ -44,10 +44,8 @@ const state = {
   adminSchoolCluster: "all",
   adminSchoolSearch: "",
 
-  // Document file queue
-  docEditExistingFiles: [],
-  docEditNewFiles: [],
-  docEditDriveLinks: [],
+  // Document file queue (unified ordered list supporting drag-and-drop & up/down reordering)
+  docEditItems: [],
   docAttachMode: "file",
 
   // Activity photo editor
@@ -847,6 +845,33 @@ function getDocFiles(d) {
   return [];
 }
 
+function isAdminAuthoredDoc(d) {
+  if (!d) return false;
+  if (d.school_id) return false;
+  const name = String(d.school_name || d.uploaded_by_name || "").trim().toLowerCase();
+  return !name || name.includes("quản trị");
+}
+
+function upsertDocumentInState(rawDoc) {
+  if (!rawDoc || !rawDoc.id) return;
+  const sc = rawDoc.school_id ? state.schools.find((s) => Number(s.id) === Number(rawDoc.school_id)) : null;
+  const doc = {
+    ...rawDoc,
+    school_cluster: rawDoc.school_cluster || (sc ? sc.cluster || "" : ""),
+    files: getDocFiles(rawDoc),
+  };
+  const idx = state.documents.findIndex((x) => Number(x.id) === Number(doc.id));
+  if (idx >= 0) state.documents[idx] = doc;
+  else state.documents.unshift(doc);
+  state.documents.sort(
+    (a, b) =>
+      String(b.school_year || "").localeCompare(String(a.school_year || "")) ||
+      String(b.doc_date || "").localeCompare(String(a.doc_date || "")) ||
+      Number(b.id) - Number(a.id)
+  );
+  renderDocuments();
+}
+
 function isMyUploadedDoc(d) {
   if (!state.user || !d) return false;
   if (isSchoolUser()) {
@@ -1075,6 +1100,7 @@ function renderDocuments() {
           const canMod = isAdminUser() || (isSchoolUser() && d.uploaded_by === state.user.id);
           const files = getDocFiles(d);
           const schoolDisplay = formatSchoolClusterLabel(d.school_name || d.uploaded_by_name, d.school_cluster);
+          const hideAuthor = isAdminAuthoredDoc(d);
           const ktdkTerm = isKtdkCategory(d.category) ? parseKtdkTerm(d.code) : "";
           const khbdGrade = isKhbdCategory(d.category) ? parseKhbdGrade(d.code) : "";
           return `
@@ -1089,7 +1115,7 @@ function renderDocuments() {
                 <h4 class="doc-title" data-open-doc="${d.id}">${escapeHtml(d.title)}</h4>
                 ${d.summary ? `<p class="doc-summary">${escapeHtml(d.summary)}</p>` : ""}
                 <div class="doc-date-meta" style="margin-top:9px;">
-                  <strong class="doc-meta-author">${escapeHtml(schoolDisplay)}</strong> • Năm học ${escapeHtml(d.school_year)}${d.doc_date ? " • " + formatDateVN(d.doc_date) : ""}
+                  ${hideAuthor ? "" : `<strong class="doc-meta-author">${escapeHtml(schoolDisplay)}</strong> • `}Năm học ${escapeHtml(d.school_year)}${d.doc_date ? " • " + formatDateVN(d.doc_date) : ""}
                 </div>
               </div>
               <div class="doc-card-side">
@@ -1123,9 +1149,11 @@ function renderDocuments() {
       });
       if (!ok) return;
       try {
-        await apiFetch(`/api/documents/${btn.dataset.delDoc}`, { method: "DELETE" });
+        const delId = Number(btn.dataset.delDoc);
+        await apiFetch(`/api/documents/${delId}`, { method: "DELETE" });
+        state.documents = state.documents.filter((x) => Number(x.id) !== delId);
+        renderDocuments();
         showToast("Đã xóa tài liệu.", "success");
-        await loadDocuments();
       } catch (e) {
         showToast(e.message, "error");
       }
@@ -1221,9 +1249,10 @@ function openDocDetail(docId, initialFileIdx = 0) {
     ${khbdGrade ? `<span class="badge ${khbdGradeBadgeClass(khbdGrade)}">${escapeHtml(khbdGrade)}</span>` : ""}
     <span class="badge badge-year">Năm học ${escapeHtml(d.school_year)}</span>
   `;
+  const hideAuthor = isAdminAuthoredDoc(d);
   $("#detailDocTitle").textContent = d.title;
   $("#detailDocMeta").innerHTML = `
-    <span>Đơn vị đóng góp: <strong>${escapeHtml(schoolDisplay)}</strong></span>
+    ${hideAuthor ? "" : `<span>Đơn vị đóng góp: <strong>${escapeHtml(schoolDisplay)}</strong></span>`}
     ${d.doc_date ? `<span>Ngày đăng: <strong>${formatDateVN(d.doc_date)}</strong></span>` : ""}
   `;
 
@@ -1459,92 +1488,114 @@ function addDriveLinkFromInputs(silent = false) {
   const titleHint = ($("#docTitleInput")?.value || "").trim();
   const customName = (nameEl?.value || "").trim();
   const displayName = customName || (titleHint ? `${titleHint}.pdf` : defaultDriveFileName(url));
-  state.docEditDriveLinks.push({ name: displayName, url });
+  state.docEditItems.push({ kind: "drive", name: displayName, url });
   if (urlEl) urlEl.value = "";
   if (nameEl) nameEl.value = "";
   renderDocModalFileList(Number($("#docIdInput").value) || null);
   return true;
 }
 
+function moveDocEditItem(fromIdx, toIdx, docId = null) {
+  const items = state.docEditItems || [];
+  if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= items.length || toIdx >= items.length) return;
+  const [moved] = items.splice(fromIdx, 1);
+  items.splice(toIdx, 0, moved);
+  renderDocModalFileList(docId);
+}
+
 function renderDocModalFileList(docId = null) {
   const bar = $("#docCurrentFileBar");
-  const existing = state.docEditExistingFiles || [];
-  const added = state.docEditNewFiles || [];
-  const driveLinks = state.docEditDriveLinks || [];
-  if (!existing.length && !added.length && !driveLinks.length) {
+  const items = state.docEditItems || [];
+  if (!items.length) {
     bar.classList.add("hidden");
     bar.innerHTML = "";
     return;
   }
   bar.classList.remove("hidden");
-  const rows = [];
-  existing.forEach((f, idx) => {
-    const href = docId ? `/doc-viewer/${docId}?file=${idx}` : f.url;
-    rows.push(`
-      <div class="doc-file-preview-row">
-        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-          <span class="doc-file-preview-tag">Đã lưu</span>
-          <span class="doc-file-preview-name">${escapeHtml(f.name)}</span>
+  const total = items.length;
+  const hintHtml = total > 1 ? `<div class="doc-file-order-hint">Kéo thả hoặc bấm ▲ ▼ để thay đổi thứ tự hiển thị các tệp</div>` : "";
+  const rows = items.map((item, idx) => {
+    const isExisting = item.kind === "existing";
+    const viewHref = isExisting ? item.url : item.kind === "drive" ? item.url : "";
+    const tagCls = isExisting ? "" : "is-new";
+    const tagTxt = isExisting ? "Đã lưu" : "Mới chọn";
+    return `
+      <div class="doc-file-preview-row" data-doc-item-idx="${idx}" ${total > 1 ? 'draggable="true"' : ""}>
+        <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">
+          ${total > 1 ? `<span class="doc-file-drag-handle" title="Kéo để đổi vị trí">⋮⋮</span>` : ""}
+          ${
+            total > 1
+              ? `<div class="reorder-btns">
+                  <button type="button" class="reorder-btn" data-move-doc-item="${idx}" data-dir="-1" title="Đưa lên" ${idx === 0 ? "disabled" : ""}>▲</button>
+                  <button type="button" class="reorder-btn" data-move-doc-item="${idx}" data-dir="1" title="Đưa xuống" ${idx === total - 1 ? "disabled" : ""}>▼</button>
+                </div>`
+              : ""
+          }
+          <span class="doc-file-order-num">${idx + 1}.</span>
+          <span class="doc-file-preview-tag ${tagCls}">${tagTxt}</span>
+          <span class="doc-file-preview-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
         </div>
         <div class="doc-file-preview-actions">
-          <a class="btn-modal-cancel" style="padding:3px 9px; font-size:0.76rem;" href="${escapeHtml(href)}" target="_blank" rel="noopener">Xem</a>
-          <button type="button" class="tbl-icon-btn danger" data-rm-existing-file="${idx}">${ICON_X}</button>
+          ${viewHref ? `<a class="btn-modal-cancel" style="padding:3px 9px; font-size:0.76rem;" href="${escapeHtml(viewHref)}" target="_blank" rel="noopener">Xem</a>` : ""}
+          <button type="button" class="tbl-icon-btn danger" data-rm-doc-item="${idx}" title="Xóa tệp">${ICON_X}</button>
         </div>
       </div>
-    `);
+    `;
   });
-  added.forEach((f, idx) => {
-    rows.push(`
-      <div class="doc-file-preview-row">
-        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-          <span class="doc-file-preview-tag is-new">Mới chọn</span>
-          <span class="doc-file-preview-name">${escapeHtml(f.name)}</span>
-        </div>
-        <button type="button" class="tbl-icon-btn danger" data-rm-new-file="${idx}">${ICON_X}</button>
-      </div>
-    `);
-  });
-  driveLinks.forEach((dl, idx) => {
-    rows.push(`
-      <div class="doc-file-preview-row">
-        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-          <span class="doc-file-preview-tag is-new">Mới chọn</span>
-          <span class="doc-file-preview-name" title="${escapeHtml(dl.url)}">${escapeHtml(dl.name)}</span>
-        </div>
-        <div class="doc-file-preview-actions">
-          <a class="btn-modal-cancel" style="padding:3px 9px; font-size:0.76rem;" href="${escapeHtml(dl.url)}" target="_blank" rel="noopener">Xem</a>
-          <button type="button" class="tbl-icon-btn danger" data-rm-drive-link="${idx}">${ICON_X}</button>
-        </div>
-      </div>
-    `);
-  });
-  bar.innerHTML = rows.join("");
-  bar.querySelectorAll("[data-rm-existing-file]").forEach((b) =>
+  bar.innerHTML = hintHtml + rows.join("");
+
+  bar.querySelectorAll("[data-move-doc-item]").forEach((b) =>
     b.addEventListener("click", () => {
-      state.docEditExistingFiles.splice(Number(b.dataset.rmExistingFile), 1);
+      const idx = Number(b.dataset.moveDocItem);
+      const dir = Number(b.dataset.dir);
+      moveDocEditItem(idx, idx + dir, docId);
+    })
+  );
+  bar.querySelectorAll("[data-rm-doc-item]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.docEditItems.splice(Number(b.dataset.rmDocItem), 1);
       renderDocModalFileList(docId);
     })
   );
-  bar.querySelectorAll("[data-rm-new-file]").forEach((b) =>
-    b.addEventListener("click", () => {
-      state.docEditNewFiles.splice(Number(b.dataset.rmNewFile), 1);
-      renderDocModalFileList(docId);
-    })
-  );
-  bar.querySelectorAll("[data-rm-drive-link]").forEach((b) =>
-    b.addEventListener("click", () => {
-      state.docEditDriveLinks.splice(Number(b.dataset.rmDriveLink), 1);
-      renderDocModalFileList(docId);
-    })
-  );
+
+  // Drag & drop reordering for desktop
+  if (total > 1) {
+    let dragFromIdx = -1;
+    bar.querySelectorAll(".doc-file-preview-row").forEach((row) => {
+      row.addEventListener("dragstart", (e) => {
+        dragFromIdx = Number(row.dataset.docItemIdx);
+        row.classList.add("is-dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(dragFromIdx));
+        }
+      });
+      row.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        row.classList.add("is-drag-over");
+      });
+      row.addEventListener("dragleave", () => row.classList.remove("is-drag-over"));
+      row.addEventListener("drop", (e) => {
+        e.preventDefault();
+        row.classList.remove("is-drag-over");
+        const toIdx = Number(row.dataset.docItemIdx);
+        if (dragFromIdx >= 0 && toIdx >= 0 && dragFromIdx !== toIdx) {
+          moveDocEditItem(dragFromIdx, toIdx, docId);
+        }
+      });
+      row.addEventListener("dragend", () => {
+        dragFromIdx = -1;
+        bar.querySelectorAll(".doc-file-preview-row").forEach((r) => r.classList.remove("is-dragging", "is-drag-over"));
+      });
+    });
+  }
 }
 
 function openDocModal(docId = null) {
   $("#uploadDocForm").reset();
   $("#uploadDocError").classList.add("hidden");
-  state.docEditExistingFiles = [];
-  state.docEditNewFiles = [];
-  state.docEditDriveLinks = [];
+  state.docEditItems = [];
   setDocAttachMode("file");
 
   const cats = getDocFolderNames();
@@ -1584,7 +1635,7 @@ function openDocModal(docId = null) {
     populateSchoolYearSelect($("#docYearInput"), d.school_year || state.realtime.current_school_year);
     $("#docSummaryInput").value = d.summary || "";
     $("#docContentInput").value = d.content || "";
-    state.docEditExistingFiles = getDocFiles(d).map((f) => ({ ...f }));
+    state.docEditItems = getDocFiles(d).map((f) => ({ kind: "existing", name: f.name, url: f.url, size: Number(f.size || 0) }));
   } else {
     $("#docModalTitle").textContent = "Đăng tải học liệu mới";
     $("#docSubmitBtn").textContent = "Lưu vào Kho học liệu";
@@ -2643,12 +2694,12 @@ function bindEvents() {
   $("#docFileInput").addEventListener("change", (e) => {
     const picked = Array.from(e.target.files || []);
     if (!picked.length) return;
-    picked.forEach((f) => state.docEditNewFiles.push(f));
+    picked.forEach((f) => state.docEditItems.push({ kind: "new_file", file: f, name: f.name }));
     e.target.value = "";
     renderDocModalFileList(Number($("#docIdInput").value) || null);
   });
 
-  // Upload / Edit document submit
+  // Upload / Edit document submit (Fast path: skips storage upload & redundant GET reload when only metadata/order changed!)
   $("#uploadDocForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = $("#uploadDocError");
@@ -2673,16 +2724,33 @@ function bindEvents() {
         : isKhbdCategory(catVal)
         ? $("#docKhbdGradeInput")?.value || "Khối 10"
         : "";
+      const items = state.docEditItems || [];
+      const newFileEntries = items.filter((it) => it.kind === "new_file");
+      let res;
+
       if (state.cloudMode) {
-        const uploadedNew = [];
-        const newFiles = state.docEditNewFiles || [];
-        for (let i = 0; i < newFiles.length; i++) {
-          const f = newFiles[i];
-          btn.textContent = `Đang tải tệp ${i + 1}/${newFiles.length}...`;
-          const up = await uploadDirectToSupabase("docs", f, f.name);
-          uploadedNew.push({ name: f.name, url: up.publicUrl, size: up.fileSize || f.size || 0 });
+        const uploadedByItem = new Map();
+        if (newFileEntries.length > 0) {
+          let doneCnt = 0;
+          btn.textContent = `Đang tải tệp 0/${newFileEntries.length}...`;
+          await Promise.all(
+            newFileEntries.map(async (it) => {
+              const up = await uploadDirectToSupabase("docs", it.file, it.file.name);
+              doneCnt += 1;
+              btn.textContent = `Đang tải tệp ${doneCnt}/${newFileEntries.length}...`;
+              uploadedByItem.set(it, { name: it.file.name, url: up.publicUrl, size: up.fileSize || it.file.size || 0 });
+            })
+          );
+          btn.textContent = "Đang lưu tài liệu...";
         }
-        btn.textContent = "Đang lưu tài liệu...";
+        const orderedFiles = items
+          .map((it) => {
+            if (it.kind === "new_file") return uploadedByItem.get(it);
+            if (it.kind === "drive") return { name: it.name, url: it.url, size: 0 };
+            return { name: it.name, url: it.url, size: Number(it.size || 0) };
+          })
+          .filter((x) => x && x.url);
+
         const payload = {
           code: codeVal,
           category: catVal,
@@ -2690,13 +2758,37 @@ function bindEvents() {
           school_year: $("#docYearInput").value,
           summary: $("#docSummaryInput").value.trim(),
           content: $("#docContentInput").value.trim(),
-          files: [...(state.docEditExistingFiles || []), ...uploadedNew],
-          drive_links: state.docEditDriveLinks || [],
+          files: orderedFiles,
+          drive_links: [],
         };
         if (isAdminUser()) {
           payload.school_id = $("#docAdminSchoolSelect").value;
         }
-        await apiFetch(endpoint, {
+        res = await apiFetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } else if (newFileEntries.length === 0) {
+        // Fast lightweight JSON path on local server when no new binary files are uploaded
+        const fileOrder = items.map((it) =>
+          it.kind === "drive"
+            ? { kind: "drive", name: it.name, url: it.url, size: 0 }
+            : { kind: "existing", name: it.name, url: it.url, size: Number(it.size || 0) }
+        );
+        const payload = {
+          code: codeVal,
+          category: catVal,
+          title: $("#docTitleInput").value.trim(),
+          school_year: $("#docYearInput").value,
+          summary: $("#docSummaryInput").value.trim(),
+          content: $("#docContentInput").value.trim(),
+          file_order: fileOrder,
+        };
+        if (isAdminUser()) {
+          payload.school_id = $("#docAdminSchoolSelect").value;
+        }
+        res = await apiFetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
@@ -2709,15 +2801,27 @@ function bindEvents() {
         fd.append("school_year", $("#docYearInput").value);
         fd.append("summary", $("#docSummaryInput").value.trim());
         fd.append("content", $("#docContentInput").value.trim());
-        fd.append("existing_files", JSON.stringify(state.docEditExistingFiles || []));
-        fd.append("drive_links", JSON.stringify(state.docEditDriveLinks || []));
         if (isAdminUser()) {
           fd.append("school_id", $("#docAdminSchoolSelect").value);
         }
-        (state.docEditNewFiles || []).forEach((f) => fd.append("files", f, f.name));
-        await apiFetch(endpoint, { method: "POST", body: fd });
+        let uploadIdx = 0;
+        const manifest = items.map((it) => {
+          if (it.kind === "new_file") {
+            fd.append("files", it.file, it.file.name);
+            return { kind: "new_file", upload_index: uploadIdx++ };
+          }
+          if (it.kind === "drive") return { kind: "drive", name: it.name, url: it.url, size: 0 };
+          return { kind: "existing", name: it.name, url: it.url, size: Number(it.size || 0) };
+        });
+        fd.append("file_order", JSON.stringify(manifest));
+        res = await apiFetch(endpoint, { method: "POST", body: fd });
       }
-      await loadDocuments();
+
+      if (res && res.document) {
+        upsertDocumentInState(res.document);
+      } else {
+        await loadDocuments();
+      }
       modalProgress.done("uploadDocModal");
       closeModal("uploadDocModal");
       showToast(docId ? "Đã cập nhật tài liệu!" : "Đã lưu học liệu mới vào kho!", "success");

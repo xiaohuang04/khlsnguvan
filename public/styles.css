@@ -3307,9 +3307,16 @@ body.modal-open {
   background: var(--bg-page);
   border: 1px solid var(--border-warm);
   border-radius: 10px;
-  max-height: 180px;
+  max-height: 240px;
   overflow-y: auto;
   flex-shrink: 0;
+}
+
+.doc-file-order-hint {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-400);
+  padding: 0 2px 2px;
 }
 
 .doc-file-preview-row {
@@ -3321,6 +3328,41 @@ body.modal-open {
   background: #fff;
   border: 1px solid var(--border-warm);
   border-radius: 8px;
+  flex-shrink: 0;
+  transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+}
+
+.doc-file-preview-row[draggable="true"] {
+  cursor: grab;
+}
+
+.doc-file-preview-row.is-dragging {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--burgundy-700);
+}
+
+.doc-file-preview-row.is-drag-over {
+  border-color: var(--burgundy-800);
+  background: var(--burgundy-50);
+}
+
+.doc-file-drag-handle {
+  color: var(--ink-400);
+  font-size: 0.9rem;
+  line-height: 1;
+  user-select: none;
+  flex-shrink: 0;
+  cursor: grab;
+  letter-spacing: -2px;
+  padding: 0 2px;
+}
+
+.doc-file-order-num {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--burgundy-800);
+  min-width: 18px;
   flex-shrink: 0;
 }
 
