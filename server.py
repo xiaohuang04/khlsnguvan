@@ -436,16 +436,16 @@ def init_db():
                 (name, desc, order, now_iso()),
             )
 
-    # Seed document folders for Ngữ Văn TP. Đà Nẵng
+    # Seed document folders for Ngữ văn TP. Đà Nẵng (5 canonical folders matching live web)
+    canonical_folders = [
+        "Hoạt động sáng kiến",
+        "Sinh hoạt chuyên đề",
+        "Ngân hàng đề thi",
+        "Ngân hàng đề kiểm tra định kì",
+        "Kế hoạch bài dạy",
+    ]
     if cur.execute("SELECT COUNT(*) FROM doc_folders").fetchone()[0] == 0:
-        seed_folders = [
-            "Kế hoạch & Văn bản chỉ đạo",
-            "Sinh hoạt chuyên môn liên trường",
-            "Chuyên đề & Sáng kiến kinh nghiệm",
-            "Kiểm tra đánh giá",
-            "Bài giảng & Học liệu số",
-        ]
-        for idx, fname in enumerate(seed_folders, start=1):
+        for idx, fname in enumerate(canonical_folders, start=1):
             cur.execute(
                 "INSERT INTO doc_folders(name, sort_order, created_at) VALUES (?, ?, ?)",
                 (fname, idx, now_iso()),
@@ -523,6 +523,17 @@ def init_db():
         cur.execute("UPDATE photos SET title = REPLACE(title, 'Ngữ Văn', 'Ngữ văn'), description = REPLACE(description, 'Ngữ Văn', 'Ngữ văn')")
         cur.execute("UPDATE users SET title = REPLACE(title, 'Ngữ Văn', 'Ngữ văn') WHERE username = 'admin'")
         cur.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('title_casing_v1', '1')")
+
+    # One-time migration: sync local folders to match live web standard + add "Kế hoạch bài dạy"
+    if not cur.execute("SELECT 1 FROM settings WHERE key = 'sync_folders_web_v1'").fetchone():
+        cur.execute("UPDATE documents SET category = 'Hoạt động sáng kiến' WHERE category = 'Sáng kiến kinh nghiệm'")
+        cur.execute("DELETE FROM doc_folders")
+        for idx, fname in enumerate(canonical_folders, start=1):
+            cur.execute(
+                "INSERT INTO doc_folders(name, sort_order, created_at) VALUES (?, ?, ?)",
+                (fname, idx, now_iso()),
+            )
+        cur.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('sync_folders_web_v1', '1')")
 
     # Seed / sync all 89 official schools (Cụm 1: 45, Cụm 2: 44)
     seed_official_schools(conn)

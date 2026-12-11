@@ -640,6 +640,32 @@ export default async function handler(req, res) {
           await Promise.all(migTasks).catch(() => {});
         }
 
+        // One-time cloud DB folder addition: ensure "Kế hoạch bài dạy" exists alongside live folders
+        if (!settings.khbd_folder_v1) {
+          const hasKhbd = (docFolders || []).some((f) => String(f.name || "").trim().toLowerCase() === "kế hoạch bài dạy");
+          const tasks = [
+            sbQuery("settings", "on_conflict=key", {
+              method: "POST",
+              prefer: "resolution=merge-duplicates",
+              body: [{ key: "khbd_folder_v1", value: "1" }],
+            }),
+          ];
+          if (!hasKhbd) {
+            const maxOrder = (docFolders || []).reduce((m, f) => Math.max(m, Number(f.sort_order) || 0), 0);
+            tasks.push(
+              sbQuery("doc_folders", "", {
+                method: "POST",
+                prefer: "return=representation",
+                body: { name: "Kế hoạch bài dạy", sort_order: maxOrder + 1 },
+              }).then((created) => {
+                if (created && created[0]) docFolders.push(created[0]);
+              })
+            );
+          }
+          settings.khbd_folder_v1 = "1";
+          await Promise.all(tasks).catch(() => {});
+        }
+
         settings.school_year = realtime.current_school_year;
 
         const unameBySchool = new Map();

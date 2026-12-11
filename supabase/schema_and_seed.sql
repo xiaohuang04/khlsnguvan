@@ -146,10 +146,12 @@ INSERT INTO public.settings(key, value) VALUES ('slogan', 'GÌN GIỮ TINH HOA N
 INSERT INTO public.activities(name, description, display_mode, sort_order) VALUES ('Sinh hoạt cụm – Năm học 2025 - 2026', 'Hình ảnh sinh hoạt chuyên môn cụm môn Ngữ văn năm học 2025 – 2026.', 'bento', 1) ON CONFLICT (name) DO NOTHING;
 INSERT INTO public.activities(name, description, display_mode, sort_order) VALUES ('Sinh hoạt cụm – Đợt tháng 12/2026', 'Hình ảnh minh họa chuẩn bị cho đợt sinh hoạt chuyên môn cụm tháng 12/2026.', 'bento', 2) ON CONFLICT (name) DO NOTHING;
 
--- 6. SEED DOCUMENT FOLDERS (Giữ đúng 3 thư mục, kho tài liệu để trống)
-INSERT INTO public.doc_folders(name, sort_order) VALUES ('Sáng kiến kinh nghiệm', 1) ON CONFLICT (name) DO NOTHING;
+-- 6. SEED DOCUMENT FOLDERS (5 thư mục chuẩn, kho tài liệu để trống)
+INSERT INTO public.doc_folders(name, sort_order) VALUES ('Hoạt động sáng kiến', 1) ON CONFLICT (name) DO NOTHING;
 INSERT INTO public.doc_folders(name, sort_order) VALUES ('Sinh hoạt chuyên đề', 2) ON CONFLICT (name) DO NOTHING;
 INSERT INTO public.doc_folders(name, sort_order) VALUES ('Ngân hàng đề thi', 3) ON CONFLICT (name) DO NOTHING;
+INSERT INTO public.doc_folders(name, sort_order) VALUES ('Ngân hàng đề kiểm tra định kì', 4) ON CONFLICT (name) DO NOTHING;
+INSERT INTO public.doc_folders(name, sort_order) VALUES ('Kế hoạch bài dạy', 5) ON CONFLICT (name) DO NOTHING;
 
 -- 7. SEED 89 TRƯỜNG THPT TP. ĐÀ NẴNG
 INSERT INTO public.schools(id, code, name, short_name, cluster, district, address, contact_name, email, bio, avatar_url, avatar_color, sort_order) VALUES (6, 'C1-01', 'Trường PTDTNT THCS và THPT Nam Trà My', 'PTDTNT THCS và THPT Nam Trà My', 'Cụm 1', '', '', '', '', '', '', '#0284c7', 1) ON CONFLICT (id) DO NOTHING;

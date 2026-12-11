@@ -35,6 +35,7 @@ const state = {
   docYearFilter: "all",
   docCatFilter: "all",
   docKtdkTermFilter: "all",
+  docKhbdGradeFilter: "all",
   docKtdgType: "Hướng dẫn ôn tập",
   docKtdgGrade: "Khối 10",
   docSearch: "",
@@ -63,6 +64,7 @@ const state = {
 
 const VALID_ROUTES = ["trang-chu", "kho-hoc-lieu", "quan-tri"];
 const KTDK_TERMS = ["Giữa kì", "Cuối kì"];
+const KHBD_GRADES = ["Khối 10", "Khối 11", "Khối 12"];
 const KTDG_TYPES = ["Hướng dẫn ôn tập", "Đề kiểm tra & Đáp án"];
 const KTDG_GRADES = ["Khối 10", "Khối 11", "Khối 12"];
 
@@ -798,6 +800,26 @@ function parseKtdkTerm(code) {
   return "";
 }
 
+function isKhbdCategory(cat) {
+  const s = String(cat || "").toLowerCase();
+  return s.includes("kế hoạch bài dạy") || s.includes("khbd");
+}
+
+function parseKhbdGrade(code) {
+  const s = String(code || "").trim().toLowerCase();
+  if (!s) return "";
+  if (s.includes("10")) return "Khối 10";
+  if (s.includes("11")) return "Khối 11";
+  if (s.includes("12")) return "Khối 12";
+  return "";
+}
+
+function khbdGradeBadgeClass(grade) {
+  if (grade === "Khối 11") return "badge-grade is-g11";
+  if (grade === "Khối 12") return "badge-grade is-g12";
+  return "badge-grade";
+}
+
 function parseKtdgCode(code) {
   const parts = String(code || "").split("|").map((x) => x.trim());
   const type = KTDG_TYPES.includes(parts[0]) ? parts[0] : KTDG_TYPES[0];
@@ -808,7 +830,7 @@ function parseKtdgCode(code) {
 function getDocFolderNames() {
   return state.docFolders.length
     ? state.docFolders.map((f) => f.name)
-    : ["Kế hoạch & Văn bản chỉ đạo", "Sinh hoạt chuyên môn liên trường", "Chuyên đề & Sáng kiến kinh nghiệm", "Kiểm tra đánh giá", "Bài giảng & Học liệu số"];
+    : ["Hoạt động sáng kiến", "Sinh hoạt chuyên đề", "Ngân hàng đề thi", "Ngân hàng đề kiểm tra định kì", "Kế hoạch bài dạy"];
 }
 
 function getDocFiles(d) {
@@ -925,14 +947,16 @@ function renderDocuments() {
     btn.addEventListener("click", () => {
       state.docCatFilter = btn.dataset.railCat;
       state.docKtdkTermFilter = "all";
+      state.docKhbdGradeFilter = "all";
       autoPickPopulatedKtdg(state.docCatFilter);
       renderDocuments();
     });
   });
 
-  // 4. Sub-filter bar (Ngân hàng đề KTĐK: Tất cả / Giữa kì / Cuối kì; or Kiểm tra đánh giá)
+  // 4. Sub-filter bar (KTĐK: Tất cả / Giữa kì / Cuối kì; KHBD: Tất cả / Khối 10 / Khối 11 / Khối 12; or KTĐG)
   const inKtdg = isKtdgCategory(state.docCatFilter);
   const inKtdk = isKtdkCategory(state.docCatFilter);
+  const inKhbd = isKhbdCategory(state.docCatFilter);
   const ktdgBar = $("#docKtdgSubbar");
   const baseInFolder = baseByYearSchool.filter(
     (d) => state.docCatFilter === "all" || d.category === state.docCatFilter
@@ -956,6 +980,27 @@ function renderDocuments() {
     ktdgBar.querySelectorAll("[data-ktdk-term-filter]").forEach((b) =>
       b.addEventListener("click", () => {
         state.docKtdkTermFilter = b.dataset.ktdkTermFilter;
+        renderDocuments();
+      })
+    );
+  } else if (inKhbd) {
+    ktdgBar.classList.remove("hidden");
+    const gradeOpts = [
+      { key: "all", label: `Tất cả (${baseInFolder.length})` },
+      ...KHBD_GRADES.map((g) => ({
+        key: g,
+        label: `${g} (${baseInFolder.filter((d) => parseKhbdGrade(d.code) === g).length})`,
+      })),
+    ];
+    ktdgBar.innerHTML = `<div class="ktdg-group">${gradeOpts
+      .map(
+        (opt) =>
+          `<button type="button" class="ktdg-btn ${state.docKhbdGradeFilter === opt.key ? "active" : ""}" data-khbd-grade-filter="${escapeHtml(opt.key)}">${escapeHtml(opt.label)}</button>`
+      )
+      .join("")}</div>`;
+    ktdgBar.querySelectorAll("[data-khbd-grade-filter]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.docKhbdGradeFilter = b.dataset.khbdGradeFilter;
         renderDocuments();
       })
     );
@@ -997,6 +1042,9 @@ function renderDocuments() {
     if (inKtdk && state.docKtdkTermFilter !== "all") {
       if (parseKtdkTerm(d.code) !== state.docKtdkTermFilter) return false;
     }
+    if (inKhbd && state.docKhbdGradeFilter !== "all") {
+      if (parseKhbdGrade(d.code) !== state.docKhbdGradeFilter) return false;
+    }
     if (inKtdg) {
       const p = parseKtdgCode(d.code);
       if (p.type !== state.docKtdgType || p.grade !== state.docKtdgGrade) return false;
@@ -1028,12 +1076,14 @@ function renderDocuments() {
           const files = getDocFiles(d);
           const schoolDisplay = formatSchoolClusterLabel(d.school_name || d.uploaded_by_name, d.school_cluster);
           const ktdkTerm = isKtdkCategory(d.category) ? parseKtdkTerm(d.code) : "";
+          const khbdGrade = isKhbdCategory(d.category) ? parseKhbdGrade(d.code) : "";
           return `
             <article class="doc-card">
               <div class="doc-card-body">
                 <div class="doc-badges">
                   <span class="badge badge-cat">${escapeHtml(d.category)}</span>
                   ${ktdkTerm ? `<span class="badge badge-term ${ktdkTerm === "Cuối kì" ? "is-ck" : ""}">${escapeHtml(ktdkTerm)}</span>` : ""}
+                  ${khbdGrade ? `<span class="badge ${khbdGradeBadgeClass(khbdGrade)}">${escapeHtml(khbdGrade)}</span>` : ""}
                   ${files.length > 0 ? `<span class="badge badge-files">${files.length} tệp</span>` : ""}
                 </div>
                 <h4 class="doc-title" data-open-doc="${d.id}">${escapeHtml(d.title)}</h4>
@@ -1164,9 +1214,11 @@ function openDocDetail(docId, initialFileIdx = 0) {
   const sessionId = _docViewerSessionId;
 
   const ktdkTerm = isKtdkCategory(d.category) ? parseKtdkTerm(d.code) : "";
+  const khbdGrade = isKhbdCategory(d.category) ? parseKhbdGrade(d.code) : "";
   $("#detailDocBadges").innerHTML = `
     <span class="badge badge-cat">${escapeHtml(d.category)}</span>
     ${ktdkTerm ? `<span class="badge badge-term ${ktdkTerm === "Cuối kì" ? "is-ck" : ""}">${escapeHtml(ktdkTerm)}</span>` : ""}
+    ${khbdGrade ? `<span class="badge ${khbdGradeBadgeClass(khbdGrade)}">${escapeHtml(khbdGrade)}</span>` : ""}
     <span class="badge badge-year">Năm học ${escapeHtml(d.school_year)}</span>
   `;
   $("#detailDocTitle").textContent = d.title;
@@ -1334,12 +1386,19 @@ function openDocDetail(docId, initialFileIdx = 0) {
 function syncKtdgModalFields(cat) {
   $("#docKtdgFields").classList.toggle("hidden", !isKtdgCategory(cat));
   $("#docKtdkFields")?.classList.toggle("hidden", !isKtdkCategory(cat));
+  $("#docKhbdFields")?.classList.toggle("hidden", !isKhbdCategory(cat));
 }
 
 function setDocKtdkTerm(v) {
   const val = KTDK_TERMS.includes(v) ? v : KTDK_TERMS[0];
   if ($("#docKtdkTermInput")) $("#docKtdkTermInput").value = val;
   $$("#docKtdkTermSegs .seg-opt").forEach((b) => b.classList.toggle("active", b.dataset.ktdkTermOpt === val));
+}
+
+function setDocKhbdGrade(v) {
+  const val = KHBD_GRADES.includes(v) ? v : KHBD_GRADES[0];
+  if ($("#docKhbdGradeInput")) $("#docKhbdGradeInput").value = val;
+  $$("#docKhbdGradeSegs .seg-opt").forEach((b) => b.classList.toggle("active", b.dataset.khbdGradeOpt === val));
 }
 
 function setDocCategorySeg(cat) {
@@ -1520,6 +1579,7 @@ function openDocModal(docId = null) {
     setDocKtdgType(p.type);
     setDocKtdgGrade(p.grade);
     setDocKtdkTerm(parseKtdkTerm(d.code) || KTDK_TERMS[0]);
+    setDocKhbdGrade(parseKhbdGrade(d.code) || KHBD_GRADES[0]);
     $("#docTitleInput").value = d.title || "";
     populateSchoolYearSelect($("#docYearInput"), d.school_year || state.realtime.current_school_year);
     $("#docSummaryInput").value = d.summary || "";
@@ -1533,6 +1593,7 @@ function openDocModal(docId = null) {
     setDocKtdgType(state.docKtdgType);
     setDocKtdgGrade(state.docKtdgGrade);
     setDocKtdkTerm(state.docKtdkTermFilter !== "all" ? state.docKtdkTermFilter : KTDK_TERMS[0]);
+    setDocKhbdGrade(state.docKhbdGradeFilter !== "all" ? state.docKhbdGradeFilter : KHBD_GRADES[0]);
     populateSchoolYearSelect($("#docYearInput"), state.docYearFilter !== "all" ? state.docYearFilter : state.realtime.current_school_year);
   }
   renderDocModalFileList(docId);
@@ -2558,10 +2619,11 @@ function bindEvents() {
     renderAdminPanel();
   });
 
-  // KTDG & KTDK segmented selectors inside doc modal
+  // KTDG, KTDK & KHBD segmented selectors inside doc modal
   $$("#docKtdgTypeSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKtdgType(b.dataset.ktdgTypeOpt)));
   $$("#docKtdgGradeSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKtdgGrade(b.dataset.ktdgGradeOpt)));
   $$("#docKtdkTermSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKtdkTerm(b.dataset.ktdkTermOpt)));
+  $$("#docKhbdGradeSegs .seg-opt").forEach((b) => b.addEventListener("click", () => setDocKhbdGrade(b.dataset.khbdGradeOpt)));
 
   // Dual attachment mode toggle (Direct file vs Google Drive link)
   $$("[data-attach-mode]").forEach((btn) =>
@@ -2608,6 +2670,8 @@ function bindEvents() {
         ? `${$("#docKtdgTypeInput").value}|${$("#docKtdgGradeInput").value}`
         : isKtdkCategory(catVal)
         ? $("#docKtdkTermInput")?.value || "Giữa kì"
+        : isKhbdCategory(catVal)
+        ? $("#docKhbdGradeInput")?.value || "Khối 10"
         : "";
       if (state.cloudMode) {
         const uploadedNew = [];

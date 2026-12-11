@@ -2497,6 +2497,21 @@ button, a {
   color: #3730a3;
 }
 
+.badge-grade {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.badge-grade.is-g11 {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.badge-grade.is-g12 {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
 .doc-meta-author {
   color: var(--ink-800);
   font-weight: 700;
