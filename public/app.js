@@ -251,12 +251,28 @@ async function uploadDirectToSupabase(bucket, fileOrBlob, filename) {
   });
 }
 
+function resetDocSearch() {
+  state.docSearch = "";
+  const inp = $("#docSearchInput");
+  if (inp) inp.value = "";
+}
+
+function resetAdminSearch() {
+  state.adminSchoolSearch = "";
+  const inp = $("#adminSchoolSearch");
+  if (inp) inp.value = "";
+}
+
 /* -------------------- Router -------------------- */
 function navigateTo(route, updateHash = true) {
   if (!VALID_ROUTES.includes(route)) route = "trang-chu";
   if (route === "kho-hoc-lieu" && !state.user) route = "trang-chu";
   if (route === "quan-tri" && !isAdminUser()) route = "trang-chu";
 
+  if (route !== state.currentRoute) {
+    resetDocSearch();
+    resetAdminSearch();
+  }
   state.currentRoute = route;
   if (updateHash && window.location.hash !== `#${route}`) {
     window.location.hash = `#${route}`;
@@ -902,6 +918,7 @@ function renderDocuments() {
       scopeEl.querySelectorAll("[data-doc-scope]").forEach((b) => {
         b.addEventListener("click", () => {
           state.docScopeFilter = b.dataset.docScope;
+          resetDocSearch();
           renderDocuments();
         });
       });
@@ -973,6 +990,7 @@ function renderDocuments() {
       state.docCatFilter = btn.dataset.railCat;
       state.docKtdkTermFilter = "all";
       state.docKhbdGradeFilter = "all";
+      resetDocSearch();
       autoPickPopulatedKtdg(state.docCatFilter);
       renderDocuments();
     });
@@ -1005,6 +1023,7 @@ function renderDocuments() {
     ktdgBar.querySelectorAll("[data-ktdk-term-filter]").forEach((b) =>
       b.addEventListener("click", () => {
         state.docKtdkTermFilter = b.dataset.ktdkTermFilter;
+        resetDocSearch();
         renderDocuments();
       })
     );
@@ -1026,6 +1045,7 @@ function renderDocuments() {
     ktdgBar.querySelectorAll("[data-khbd-grade-filter]").forEach((b) =>
       b.addEventListener("click", () => {
         state.docKhbdGradeFilter = b.dataset.khbdGradeFilter;
+        resetDocSearch();
         renderDocuments();
       })
     );
@@ -3190,11 +3210,13 @@ function bindEvents() {
   $$("#adminTabs .pill-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       $$("#adminTabs .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      resetAdminSearch();
       const t = btn.dataset.tab;
       $("#adminTabSchools").classList.toggle("hidden", t !== "schools");
       $("#adminTabUsers").classList.toggle("hidden", t !== "users");
       $("#adminTabSettings").classList.toggle("hidden", t !== "settings");
       $("#adminTabLogs").classList.toggle("hidden", t !== "logs");
+      if (t === "schools") renderAdminPanel();
     })
   );
 
